@@ -37,7 +37,7 @@
   "devDependencies": {
     "expect": "^30.5.2",
     "typescript": "^7.0.2",
-    "vite-plus": "1.10.0"
+    "vite-plus": "1.11.0"
   },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
