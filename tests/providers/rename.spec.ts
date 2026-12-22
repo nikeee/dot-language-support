@@ -51,6 +51,17 @@ void describe("Rename", () => {
 		expect(rename('graph { |"a" + "b"; ab }', "x")).toBe("graph { x; x }");
 	});
 
+	void test("does not merge adjacent identifiers", () => {
+		expect(rename('graph { a"|x"; "x" }', "y")).toBe('graph { a"y"; y }');
+		expect(rename('graph { |"x"日 }', "y")).toBe('graph { "y"日 }');
+		expect(rename('graph { |"x".5 }', "1")).toBe('graph { "1".5 }');
+		// The neighbor is renamed as well
+		expect(rename('graph { |"x""x" }', "y")).toBe('graph { "y""y" }');
+		expect(rename("graph { |<x><x> }", "y")).toBe('graph { "y""y" }');
+		expect(rename('digraph { |"x"->"x" }', "y")).toBe("digraph { y->y }");
+		expect(rename('graph { a--|"x"--b }', "y")).toBe("graph { a--y--b }");
+	});
+
 	void test("does not replace the rest of the document", () => {
 		expect(rename('graph { |"a -- b; c }', "x")).toBeUndefined();
 		expect(rename("graph { |<a -- b; c }", "x")).toBeUndefined();

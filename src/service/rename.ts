@@ -9,7 +9,7 @@ import { findIdentifierAtOffset, getIdentifierText } from "../checker.ts";
 import type { DocumentLike } from "../index.ts";
 import { DefaultScanner } from "../scanner.ts";
 import { type Identifier, type SourceFile, type SyntaxNode, syntaxKind } from "../types.ts";
-import { escapeIdentifierText, getStart, syntaxNodesToRanges, syntaxNodeToRange } from "./util.ts";
+import { escapeIdentifierText, getStart, syntaxNodeToRange } from "./util.ts";
 
 export interface PrepareRenameResult {
 	range: Range;
@@ -34,11 +34,29 @@ export function renameSymbol(
 
 	return {
 		changes: {
-			[doc.uri]: syntaxNodesToRanges(doc, sourceFile, refs).map(r =>
-				TextEdit.replace(r, newText),
+			[doc.uri]: refs.map(ref =>
+				TextEdit.replace(
+					syntaxNodeToRange(doc, sourceFile, ref),
+					isAdjacentToIdentifier(sourceFile, ref) ? ensureQuoted(newText) : newText,
+				),
 			),
 		},
 	};
+}
+
+/** `a"b"` are two identifiers, but `ab` is only one, so the quotes must be kept. */
+function isAdjacentToIdentifier(sourceFile: SourceFile, node: SyntaxNode): boolean {
+	const { content } = sourceFile;
+	const start = getStart(sourceFile, node);
+	// The neighbor may be a quoted or HTML ID that loses its delimiters, because it is renamed as well
+	return (
+		/(?:[\w."\u0080-\uffff]|[^-]>)$/.test(content.substring(start - 2, start)) ||
+		/^[\w."<\u0080-\uffff]/.test(content.charAt(node.end))
+	);
+}
+
+function ensureQuoted(id: string): string {
+	return /^["<]/.test(id) ? id : `"${id}"`;
 }
 
 /** Range and current name of the symbol, or `undefined` if there is nothing to rename. */
