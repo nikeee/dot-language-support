@@ -95,7 +95,7 @@ function checkGraphSemantics(file: SourceFile, root: Graph): DiagnosticMessage[]
 
 	const invalidEdgeRhses = findEdgeErrors(expectedEdgeOp, root);
 
-	const invalidShapes = checkShapeLabelValues(root);
+	const invalidShapes = checkShapeLabelValues(file, root);
 
 	const invalidEdgeDiagnostics =
 		invalidEdgeRhses === undefined || invalidEdgeRhses.length === 0
@@ -116,7 +116,7 @@ function forEachAssignmentTransitive(root: SyntaxNode, cb: (assignment: Assignme
 	});
 }
 
-function checkShapeLabelValues(root: SyntaxNode): DiagnosticMessage[] {
+function checkShapeLabelValues(file: SourceFile, root: SyntaxNode): DiagnosticMessage[] {
 	const invalidShapes: DiagnosticMessage[] = [];
 
 	forEachAssignmentTransitive(root, assignment => {
@@ -137,7 +137,7 @@ function checkShapeLabelValues(root: SyntaxNode): DiagnosticMessage[] {
 			category: diagnosticCategory.Warning,
 			code: createCheckerError(checkError.InvalidShapeName),
 			message: `Unknown shape "${rightText}".`,
-			start: rightId.pos,
+			start: getStart(file, rightId),
 			end: rightId.end,
 		});
 	});

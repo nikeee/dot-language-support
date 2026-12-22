@@ -24,4 +24,10 @@ void describe("Shape validation", () => {
 			expect(getDiagnostics(content).map(d => d.message)).toEqual(['Unknown shape "foo".']);
 		});
 	}
+
+	void test("does not include whitespace in the range", () => {
+		const content = "graph { a [shape= /* x */ foo] }";
+		const start = content.indexOf("foo");
+		expect(getDiagnostics(content)).toMatchObject([{ start, end: start + 3 }]);
+	});
 });
