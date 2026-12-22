@@ -7,6 +7,17 @@ export function createChangeToEdit(start: Position, end: Position, changeTo: str
 	return TextEdit.replace(Range.create(start, end), changeTo);
 }
 
+/**
+ * @param offset Offset of the semicolon
+ * @returns What to replace a semicolon with, so that the tokens around it are still separated
+ */
+export function getSemicolonReplacement(content: string, offset: number): "" | " " {
+	const isSeparator = (char: string) => char === "" || /[\s{}]/.test(char);
+	return isSeparator(content.charAt(offset - 1)) || isSeparator(content.charAt(offset + 1))
+		? ""
+		: " ";
+}
+
 export interface Offset {
 	start: number;
 	end: number;

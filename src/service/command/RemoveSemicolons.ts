@@ -3,7 +3,7 @@ import type * as lst from "vscode-languageserver-types";
 import { findOptionalSemicolons } from "../../checker.ts";
 import type { CommandApplication, DocumentLike, SourceFile } from "../../index.ts";
 import { commandIds } from "../codeAction.ts";
-import { createChangeToEdit, type ExecutableCommand } from "./common.ts";
+import { createChangeToEdit, getSemicolonReplacement, type ExecutableCommand } from "./common.ts";
 
 export interface RemoveSemicolonsCommand extends lst.Command {
 	command: typeof commandIds.RemoveSemicolons;
@@ -33,7 +33,11 @@ export function execute(
 	const edits = semicolons.map(s => {
 		const end = s.end;
 		const start = end - 1; // Safe, because semicolons are exactly 1 char
-		return createChangeToEdit(doc.positionAt(start), doc.positionAt(end), "");
+		return createChangeToEdit(
+			doc.positionAt(start),
+			doc.positionAt(end),
+			getSemicolonReplacement(sourceFile.content, start),
+		);
 	});
 
 	return {

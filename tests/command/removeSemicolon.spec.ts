@@ -112,4 +112,16 @@ void describe("Remove semicolon command execution", () => {
 		expect(firstAction.title).to.exist;
 		*/
 	});
+
+	void test("does not merge identifiers", () => {
+		const removeSemicolons = (content: string) => {
+			const [doc, sf] = ensureDocAndSourceFile(content);
+			const command = { command: commandIds.RemoveSemicolons, arguments: undefined };
+			const edit = RemoveSemicolons.execute(doc, sf, command)!.edit;
+			return TextDocument.applyEdits(doc, edit.changes![doc.uri]);
+		};
+		expect(removeSemicolons("graph{a;b;c;}")).toBe("graph{a b c}");
+		expect(removeSemicolons("graph{1;.5}")).toBe("graph{1 .5}");
+		expect(removeSemicolons("graph{a ;b; c}")).toBe("graph{a b c}");
+	});
 });
