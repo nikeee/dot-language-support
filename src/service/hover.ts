@@ -1,7 +1,7 @@
 import type * as lst from "vscode-languageserver-types";
 
 import { findNodeAtOffset, getIdentifierText } from "../checker.ts";
-import type { DocumentLike, NodeStatement } from "../index.ts";
+import type { DocumentLike } from "../index.ts";
 import { isIdentifierNode } from "../parser.ts";
 import {
 	type Assignment,
@@ -10,6 +10,7 @@ import {
 	type EdgeStatement,
 	type Graph,
 	type IdEqualsIdStatement,
+	type Identifier,
 	type SourceFile,
 	type SubGraph,
 	type SubGraphStatement,
@@ -55,10 +56,13 @@ function getNodeHover(doc: DocumentLike, sf: SourceFile, n: SyntaxNode): lst.Hov
 	return undefined;
 }
 
-function getAssignedLabel(statement: NodeStatement) {
-	const assignments = statement.attributes.flatMap(a => a.assignments);
-	const assignedLabel = assignments?.find(a => getIdentifierText(a.leftId) === "label");
-	return assignedLabel?.rightId ? getIdentifierText(assignedLabel.rightId) : undefined;
+function getAssignedLabel(node: Identifier): string | undefined {
+	const label = node.symbol?.members?.get("label");
+	if (!label) return undefined;
+
+	// If there are multiple assignments, the last one wins
+	const assignment = (label.references?.at(-1) ?? label.firstMention).parent as Assignment;
+	return getIdentifierText(assignment.rightId);
 }
 
 // TODO: Maybe improve this to use something like
@@ -71,31 +75,8 @@ function getHoverContents(sf: SourceFile, n: SyntaxNode): HoverResult | undefine
 			switch (parent.kind) {
 				case syntaxKind.NodeId: {
 					// See https://github.com/nikeee/dot-language-support/issues/83
-					if (n.symbol?.references) {
-						const nodeIdentifierRefs = n.symbol?.references;
-						const labelMentions = nodeIdentifierRefs.map(
-							e =>
-								e.symbol?.members?.get("label")?.firstMention.parent as
-									| IdEqualsIdStatement
-									| null
-									| undefined,
-						);
-						for (let i = labelMentions.length; i >= 0; i--) {
-							const s = labelMentions[i];
-							if (s?.rightId) {
-								return {
-									contents: `(node) ${getIdentifierText(n)}: ${getIdentifierText(
-										s.rightId,
-									)}`,
-								};
-							}
-						}
-					} else if (parent.parent?.kind === syntaxKind.NodeStatement) {
-						const label = getAssignedLabel(parent.parent as NodeStatement);
-						if (label) {
-							return { contents: `(node) ${getIdentifierText(n)}: ${label}` };
-						}
-					}
+					const label = getAssignedLabel(n);
+					if (label) return { contents: `(node) ${getIdentifierText(n)}: ${label}` };
 					return { contents: `(node) ${getIdentifierText(n)}` };
 				}
 				case syntaxKind.Assignment: {

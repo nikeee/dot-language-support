@@ -275,4 +275,10 @@ void describe("Hover Handling", () => {
 		expect(hoverContents(content, "ne ")).toBe("(port) a:port1:ne");
 		expect(hoverContents(content, "sw")).toBe("(port) b:sw");
 	});
+
+	void test("shows the last label of a node", () => {
+		const content = 'graph { a [label="A"]; a [label="B"]; b [label="C" label="D"] }';
+		expect(hoverContents(content, "a [")).toBe("(node) a: B");
+		expect(hoverContents(content, "b [")).toBe("(node) b: D");
+	});
 });
