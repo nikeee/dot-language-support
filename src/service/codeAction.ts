@@ -17,6 +17,7 @@ import {
 	DefaultScanner,
 	type DiagnosticMessage,
 	type DocumentLike,
+	type EdgeSourceOrTarget,
 	type EdgeStatement,
 	errorSource,
 	forEachChild,
@@ -124,6 +125,7 @@ function getGeneralRefactorings(
 				if (
 					isEdgeStatement(clickedEdgeStatement) &&
 					clickedEdgeStatement.rhs.length === 1 &&
+					!hasPort(clickedEdgeStatement.rhs[0].target) &&
 					isNodeId(clickedEdgeStatement.source) &&
 					!edgeStatementHasAttributes(
 						clickedEdgeStatement,
@@ -169,6 +171,7 @@ function getGeneralRefactorings(
 								if (
 									isEdgeStatement(statement) &&
 									statement.rhs.length === 1 &&
+									!hasPort(statement.rhs[0].target) &&
 									statement.attributes.length ===
 										0 /* We only support edge statements that have no attributes */
 								) {
@@ -352,6 +355,10 @@ export function executeCommand(
 ): CommandApplication | undefined {
 	const handler = commandHandlers[cmd.command];
 	return handler === undefined ? undefined : handler(doc, sourceFile, cmd);
+}
+
+function hasPort(node: EdgeSourceOrTarget): boolean {
+	return isNodeId(node) && node.port !== undefined;
 }
 
 function getPortText(file: SourceFile, { port }: NodeId): string | undefined {

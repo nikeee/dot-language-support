@@ -184,4 +184,12 @@ void describe("Consolidate graph command execution", () => {
 		// The removed terminator separates x and d
 		expect(consolidate("digraph { a -> b x a -> c;d }")).toBe("digraph { a -> { b c } x d }");
 	});
+
+	void test("does not lose ports of the targets", () => {
+		// Ports are ignored for nodes inside of a subgraph
+		expect(consolidate("digraph { a -> b:p; a -> c }")).toBeUndefined();
+		expect(consolidate("digraph { a -> b; a -> c:p; a -> d }")).toBe(
+			"digraph { a -> { b d }; a -> c:p; }",
+		);
+	});
 });
