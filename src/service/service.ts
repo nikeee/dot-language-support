@@ -9,6 +9,7 @@ import type { Omit, SourceFile } from "../types.ts";
 import { executeCommand, getAvailableCommands, getCodeActions } from "./codeAction.ts";
 import { getColorRepresentations, getDocumentColors } from "./colorProvider.ts";
 import { getCompletions } from "./completion.ts";
+import { getDocumentHighlights } from "./documentHighlight.ts";
 import { getDocumentSymbols } from "./documentSymbol.ts";
 import { getFoldingRanges } from "./foldingRange.ts";
 import { hover } from "./hover.ts";
@@ -41,6 +42,11 @@ export interface LanguageService {
 		position: lst.Position,
 		context: lst.ReferenceContext,
 	): lst.Location[];
+	getDocumentHighlights(
+		doc: DocumentLike,
+		sourceFile: SourceFile,
+		position: lst.Position,
+	): lst.DocumentHighlight[];
 	findDefinition(
 		doc: DocumentLike,
 		sourceFile: SourceFile,
@@ -119,6 +125,7 @@ export function createService(): LanguageService {
 		validateDocument,
 		hover,
 		findReferences,
+		getDocumentHighlights,
 		findDefinition,
 		findDeclaration,
 		prepareRename,
