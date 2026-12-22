@@ -192,4 +192,12 @@ void describe("Consolidate graph command execution", () => {
 			"digraph { a -> { b d }; a -> c:p; }",
 		);
 	});
+
+	void test("does not merge multiple edges to the same node", () => {
+		expect(consolidate("digraph { a -> b; a -> b }")).toBeUndefined();
+		expect(consolidate("digraph { a -> b; a -> { c; { b } } }")).toBeUndefined();
+		expect(consolidate("digraph { a -> b; a -> b; a -> c }")).toBe(
+			"digraph { a -> { b c }; a -> b; }",
+		);
+	});
 });

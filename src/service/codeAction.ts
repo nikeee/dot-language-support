@@ -29,6 +29,7 @@ import {
 	type SourceFile,
 	type SyntaxNode,
 	syntaxKind,
+	type TypeSymbol,
 } from "../index.ts";
 import * as ChangeAllOtherEdgeOpsAndFixGraphCommand from "./command/ChangeAllOtherEdgeOpsAndFixGraphCommand.ts";
 import * as ChangeEdgeOpCommand from "./command/ChangeEdgeOpCommand.ts";
@@ -137,6 +138,7 @@ function getGeneralRefactorings(
 
 					const source = clickedEdgeStatement.source;
 
+					const targetNodes = new Set(getNodeSymbols(clickedEdgeStatement.rhs[0].target));
 					const graphParent = clickedEdgeStatement.parent;
 					if (graphParent) {
 						let hasVisitedStatement = false;
@@ -188,6 +190,11 @@ function getGeneralRefactorings(
 										getPortText(file, statementSource) ===
 											getPortText(file, source)
 									) {
+										// A subgraph contains every node only once
+										const nodes = getNodeSymbols(statement.rhs[0].target);
+										if (nodes.some(n => targetNodes.has(n))) return undefined;
+										for (const n of nodes) targetNodes.add(n);
+
 										candidates.push(statement);
 									}
 								}
@@ -355,6 +362,17 @@ export function executeCommand(
 ): CommandApplication | undefined {
 	const handler = commandHandlers[cmd.command];
 	return handler === undefined ? undefined : handler(doc, sourceFile, cmd);
+}
+
+/** Symbols of all nodes that are mentioned in the passed node or subgraph */
+function getNodeSymbols(node: SyntaxNode): (TypeSymbol | undefined)[] {
+	if (isNodeId(node)) return [node.id.symbol];
+
+	const symbols: (TypeSymbol | undefined)[] = [];
+	forEachChild(node, child => {
+		symbols.push(...getNodeSymbols(child));
+	});
+	return symbols;
 }
 
 function hasPort(node: EdgeSourceOrTarget): boolean {
