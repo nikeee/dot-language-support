@@ -155,19 +155,25 @@ function createBinder(): Binder {
 		bindColors(node.attributes, createColorScope(colorScopes.edge.scheme));
 		bindChildren(node.rhs);
 		bind(node.source);
+		if (node.additionalSources) bindChildren(node.additionalSources);
 		if (node.terminator) bind(node.terminator);
 	}
 
 	function bindNodeStatement(node: NodeStatement) {
 		// not calling "ensureSymbol(node.id)" because "node.id" is a NodeId which has the ID property
 		bind(node.id);
+		if (node.additionalIds) bindChildren(node.additionalIds);
 
 		bindChildren(node.attributes);
-		const { symbol } = node.id.id;
-		bindColors(
-			node.attributes,
-			(symbol && nodeColorScopes.get(symbol)) ?? createColorScope(colorScopes.node.scheme),
-		);
+		const scope = getNodeColorScope(node.id);
+		bindColors(node.attributes, scope);
+
+		const ownColorScheme = getOwnColorScheme(node.attributes);
+		if (ownColorScheme !== undefined) {
+			for (const id of node.additionalIds ?? [])
+				setColorScheme(getNodeColorScope(id), ownColorScheme);
+		}
+
 		if (node.terminator) bind(node.terminator);
 	}
 
@@ -215,6 +221,7 @@ function createBinder(): Binder {
 	function bindEdgeRhs(node: EdgeRhs) {
 		bind(node.operation);
 		bind(node.target);
+		if (node.additionalTargets) bindChildren(node.additionalTargets);
 	}
 
 	function bindAttributeContainer(node: AttributeContainer) {
@@ -231,25 +238,12 @@ function createBinder(): Binder {
 
 		bind(node.leftId);
 
-		// TODO: This is crap, fix it
-
-		let carrierIdentifier: Identifier | undefined;
-		switch (superParentStatement.kind) {
-			case syntaxKind.NodeStatement:
-				carrierIdentifier = superParentStatement.id.id;
-				break;
-			case syntaxKind.EdgeStatement:
-				// carrierIdentifier = superParentStatement.source.id;
-				break;
-			case syntaxKind.SubGraphStatement:
-				// carrierIdentifier = superParentStatement.id;
-				break;
-			case syntaxKind.AttributeStatement:
-				// carrierIdentifier = superParentStatement.subject;
-				break;
+		if (superParentStatement.kind === syntaxKind.NodeStatement) {
+			// The first node comes last, so it determines the symbol of the assignment
+			for (const { id } of superParentStatement.additionalIds ?? [])
+				ensureMemberSymbol(node.leftId, id);
+			ensureMemberSymbol(node.leftId, superParentStatement.id.id);
 		}
-
-		if (carrierIdentifier) ensureMemberSymbol(node.leftId, carrierIdentifier);
 
 		bind(node.rightId); // TODO: What to do with rightId? Also add it to the symbol table? Or create a value table?
 
@@ -363,6 +357,19 @@ function createBinder(): Binder {
 		const color = { node, scheme: scope.scheme };
 		colorTable.push(color);
 		scope.colors.push(color);
+	}
+
+	function getNodeColorScope({ id: { symbol } }: NodeId): ColorScope {
+		return (symbol && nodeColorScopes.get(symbol)) ?? createColorScope(colorScopes.node.scheme);
+	}
+
+	function getOwnColorScheme(
+		attributes: SyntaxNodeArray<AttributeContainer>,
+	): string | undefined {
+		const assignment = attributes
+			.flatMap(a => a.assignments)
+			.findLast(a => getAttributeName(a.leftId) === "colorscheme");
+		return assignment ? getColorSchemeName(assignment.rightId) : undefined;
 	}
 
 	/** Needs to be called after the attributes have been bound */

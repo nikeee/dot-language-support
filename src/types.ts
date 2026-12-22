@@ -125,6 +125,8 @@ export interface NodeStatement extends SyntaxNode, StatementBase {
 	kind: typeof syntaxKind.NodeStatement;
 
 	id: NodeId;
+	/** Further nodes if the statement uses a node list, e. g. `b` and `c` in `a, b, c` */
+	additionalIds?: SyntaxNodeArray<NodeId>;
 	attributes: SyntaxNodeArray<AttributeContainer>;
 }
 
@@ -141,6 +143,8 @@ export interface EdgeStatement extends SyntaxNode, StatementBase {
 	kind: typeof syntaxKind.EdgeStatement;
 
 	source: EdgeSourceOrTarget;
+	/** Further nodes if the source is a node list, e. g. `b` in `a, b -> c` */
+	additionalSources?: SyntaxNodeArray<NodeId>;
 	rhs: SyntaxNodeArray<EdgeRhs>;
 	attributes: SyntaxNodeArray<AttributeContainer>;
 }
@@ -181,6 +185,8 @@ export interface EdgeRhs extends SyntaxNode {
 
 	operation: EdgeOp;
 	target: EdgeSourceOrTarget;
+	/** Further nodes if the target is a node list, e. g. `c` in `a -> b, c` */
+	additionalTargets?: SyntaxNodeArray<NodeId>;
 }
 
 export interface AttributeContainer extends SyntaxNode {

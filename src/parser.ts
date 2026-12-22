@@ -316,7 +316,7 @@ export class Parser {
 				// -> there cannot be a following edge op
 				if (ns.terminator !== undefined || ns.attributes.length !== 0) return ns;
 
-				if (this.#isEdgeOp()) return this.#parseEdgeStatement(ns.id);
+				if (this.#isEdgeOp()) return this.#parseEdgeStatement(ns.id, ns.additionalIds);
 
 				return ns;
 				// }
@@ -425,6 +425,7 @@ export class Parser {
 		const node = this.#createNode(syntaxKind.NodeStatement) as NodeStatement;
 
 		node.id = this.#parseNodeId();
+		node.additionalIds = this.#parseAdditionalNodeIds();
 
 		if (this.#token() === syntaxKind.OpenBracketToken) {
 			node.attributes = this.#parseList(parsingContext.AttributeContainerList, () =>
@@ -440,7 +441,10 @@ export class Parser {
 		return this.#finishNode(node);
 	}
 
-	#parseEdgeStatement(precedingItem: SubGraph | NodeId): EdgeStatement {
+	#parseEdgeStatement(
+		precedingItem: SubGraph | NodeId,
+		additionalSources?: SyntaxNodeArray<NodeId>,
+	): EdgeStatement {
 		console.assert(
 			precedingItem.kind === syntaxKind.SubGraph || precedingItem.kind === syntaxKind.NodeId,
 		);
@@ -450,6 +454,7 @@ export class Parser {
 
 		const node = this.#createNode(syntaxKind.EdgeStatement, precedingItem.pos) as EdgeStatement;
 		node.source = precedingItem;
+		node.additionalSources = additionalSources;
 
 		// TODO: Check edge ops in directed and undirected graphs via flags
 		node.rhs = this.#parseList(parsingContext.EdgeRhsList, () => this.#parseEdgeRhs());
@@ -488,6 +493,7 @@ export class Parser {
 			default: {
 				// if (!this.isIdentifier()) throw "TODO: Parse error handling";
 				node.target = this.#parseNodeId();
+				node.additionalTargets = this.#parseAdditionalNodeIds();
 				break;
 			}
 		}
@@ -590,6 +596,19 @@ export class Parser {
 			this.#token() === syntaxKind.ColonToken ? this.#parsePortDeclaration() : undefined;
 
 		return this.#finishNode(node);
+	}
+
+	/** Parses the remaining nodes of a node list: `a, b, c` */
+	#parseAdditionalNodeIds(): SyntaxNodeArray<NodeId> | undefined {
+		if (this.#token() !== syntaxKind.CommaToken) return undefined;
+
+		const startPos = this.scanner.startPos;
+		const nodes: NodeId[] = [];
+		while (this.#token() === syntaxKind.CommaToken) {
+			this.#nextToken();
+			nodes.push(this.#parseNodeId());
+		}
+		return this.#createNodeArray(nodes, startPos);
 	}
 
 	#parseCompassPortDeclaration(): CompassPortDeclaration {

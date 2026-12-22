@@ -64,12 +64,14 @@ export function forEachChild<TReturn>(
 				visitNodes(cbNode, cbNodes, (node as EdgeStatement).attributes) ||
 				visitNodes(cbNode, cbNodes, (node as EdgeStatement).rhs) ||
 				visitNode(cbNode, (node as EdgeStatement).source) ||
+				visitNodes(cbNode, cbNodes, (node as EdgeStatement).additionalSources) ||
 				visitNode(cbNode, (node as EdgeStatement).terminator)
 			);
 		case syntaxKind.NodeStatement:
 			return (
 				visitNodes(cbNode, cbNodes, (node as NodeStatement).attributes) ||
 				visitNode(cbNode, (node as NodeStatement).id) ||
+				visitNodes(cbNode, cbNodes, (node as NodeStatement).additionalIds) ||
 				visitNode(cbNode, (node as NodeStatement).terminator)
 			);
 		case syntaxKind.SubGraph:
@@ -93,7 +95,8 @@ export function forEachChild<TReturn>(
 		case syntaxKind.EdgeRhs:
 			return (
 				visitNode(cbNode, (node as EdgeRhs).operation) ||
-				visitNode(cbNode, (node as EdgeRhs).target)
+				visitNode(cbNode, (node as EdgeRhs).target) ||
+				visitNodes(cbNode, cbNodes, (node as EdgeRhs).additionalTargets)
 			);
 		case syntaxKind.AttributeContainer:
 			return visitNodes(cbNode, cbNodes, (node as AttributeContainer).assignments);

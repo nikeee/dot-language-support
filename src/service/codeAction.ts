@@ -127,6 +127,7 @@ function getGeneralRefactorings(
 					isEdgeStatement(clickedEdgeStatement) &&
 					clickedEdgeStatement.rhs.length === 1 &&
 					!hasPort(clickedEdgeStatement.rhs[0].target) &&
+					!usesNodeList(clickedEdgeStatement) &&
 					isNodeId(clickedEdgeStatement.source) &&
 					!edgeStatementHasAttributes(
 						clickedEdgeStatement,
@@ -174,6 +175,7 @@ function getGeneralRefactorings(
 									isEdgeStatement(statement) &&
 									statement.rhs.length === 1 &&
 									!hasPort(statement.rhs[0].target) &&
+									!usesNodeList(statement) &&
 									statement.attributes.length ===
 										0 /* We only support edge statements that have no attributes */
 								) {
@@ -373,6 +375,10 @@ function getNodeSymbols(node: SyntaxNode): (TypeSymbol | undefined)[] {
 		symbols.push(...getNodeSymbols(child));
 	});
 	return symbols;
+}
+
+function usesNodeList(edge: EdgeStatement): boolean {
+	return !!edge.additionalSources || edge.rhs.some(r => !!r.additionalTargets);
 }
 
 function hasPort(node: EdgeSourceOrTarget): boolean {

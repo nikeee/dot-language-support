@@ -75,10 +75,15 @@ function getStatementSymbols(
 		switch (statement.kind) {
 			case syntaxKind.NodeStatement:
 				addEndpoint(statement.id);
+				statement.additionalIds?.forEach(addEndpoint);
 				break;
 			case syntaxKind.EdgeStatement:
 				addEndpoint(statement.source);
-				for (const rhs of statement.rhs) addEndpoint(rhs.target);
+				statement.additionalSources?.forEach(addEndpoint);
+				for (const rhs of statement.rhs) {
+					addEndpoint(rhs.target);
+					rhs.additionalTargets?.forEach(addEndpoint);
+				}
 				break;
 			case syntaxKind.SubGraphStatement:
 				res.push(getSubGraphSymbol(doc, sf, statement.subgraph));

@@ -202,23 +202,19 @@ function getEdgeHover(n: EdgeRhs): HoverResult | undefined {
 	const p = n.parent as EdgeStatement;
 	if (!p || p.rhs.length === 0) return undefined;
 
-	let source: EdgeSourceOrTarget | undefined;
-	for (const curr of p.rhs) {
-		if (curr === n) break;
-		source = curr.target;
-	}
+	const index = p.rhs.indexOf(n);
+	const source =
+		index > 0
+			? [p.rhs[index - 1].target, ...(p.rhs[index - 1].additionalTargets ?? [])]
+			: [p.source, ...(p.additionalSources ?? [])];
+	const target = [n.target, ...(n.additionalTargets ?? [])];
 
-	if (source === undefined) source = p.source;
-
-	if (source === undefined) return undefined;
-
-	const edgeOpStr = getEdgeStr(n.operation.kind);
+	const getText = (nodes: EdgeSourceOrTarget[]) =>
+		nodes.map(getEdgeSourceOrTargetText).join(", ");
 
 	return {
-		contents: `(edge) ${getEdgeSourceOrTargetText(source)} ${edgeOpStr} ${getEdgeSourceOrTargetText(
-			n.target,
-		)}`,
-		range: { pos: source.pos, end: n.target.end },
+		contents: `(edge) ${getText(source)} ${getEdgeStr(n.operation.kind)} ${getText(target)}`,
+		range: { pos: source[0].pos, end: n.end },
 	};
 }
 
