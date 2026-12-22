@@ -9,6 +9,8 @@ A language service library, written in TypeScript. Used by [dot-language-server]
     - Refactoring Graphs to Digraphs and vice-versa
     - Fix wrong graph edges
     - Refactor edges to sub graphs
+- Rename nodes and graphs, highlight all mentions of a symbol
+- Semantic tokens
 
 ## Installation
 ```sh
