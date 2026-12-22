@@ -2,8 +2,9 @@ import { type Position, TextEdit, type WorkspaceEdit } from "vscode-languageserv
 
 import { findNodeAtOffset } from "../checker.ts";
 import { type DocumentLike, isIdentifierNode } from "../index.ts";
+import { DefaultScanner } from "../scanner.ts";
 import { type SourceFile, type SyntaxNode, syntaxKind } from "../types.ts";
-import { syntaxNodesToRanges } from "./util.ts";
+import { escapeIdentifierText, syntaxNodesToRanges } from "./util.ts";
 
 export function renameSymbol(
 	doc: DocumentLike,
@@ -39,16 +40,29 @@ export function renameSymbol(
 		const ranges = syntaxNodesToRanges(doc, sourceFile, refs);
 
 		const uri = doc.uri;
+		const newText = isQuotedOrHtml(newName) ? newName : escapeIdentifierText(newName);
 
 		const res = {
 			changes: {
-				[uri]: ranges.map(r => TextEdit.replace(r, newName)),
+				[uri]: ranges.map(r => TextEdit.replace(r, newText)),
 			},
 		};
 		return res;
 	}
 
 	return undefined;
+}
+
+/** Whether the user already entered a complete `"quoted"` or `<HTML>` ID */
+function isQuotedOrHtml(text: string): boolean {
+	const scanner = new DefaultScanner();
+	scanner.setText(text);
+	const token = scanner.scan(false);
+	return (
+		(token === syntaxKind.StringLiteral || token === syntaxKind.HtmlIdentifier) &&
+		!scanner.isUnterminated &&
+		scanner.pos === text.length
+	);
 }
 
 function isRenameableNode(node: SyntaxNode): boolean {

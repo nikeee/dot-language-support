@@ -62,7 +62,7 @@ export interface SourceFile {
 	graph?: Graph;
 	identifiers: Set<ID>; // init via parser
 	diagnostics: DiagnosticMessage[];
-	symbols?: SymbolTable; // init via binder
+	symbols?: SymbolTable; // Contains only nodes. init via binder
 	colors?: ColorTable; // init via binder
 }
 
@@ -570,6 +570,7 @@ export interface TypeSymbol {
 	firstMention: SyntaxNode;
 	references?: SyntaxNode[];
 	members?: SymbolTable; // sub-types (when current syntax node is a NodeStatement, members are the attribute left IDs)
+	ports?: SymbolTable; // Ports that are used with this node
 }
 
 export interface ColorInfo {

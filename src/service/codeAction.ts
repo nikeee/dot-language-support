@@ -5,7 +5,6 @@ import {
 	findAllEdges,
 	findNodeAtOffset,
 	getAllowedEdgeOperation,
-	getIdentifierText,
 	isAttrStatement,
 	isEdgeStatement,
 	isNodeId,
@@ -133,7 +132,6 @@ function getGeneralRefactorings(
 					// TODO: May use "getEdges"?
 
 					const source = clickedEdgeStatement.source;
-					const sourceText = getIdentifierText(source.id);
 
 					const graphParent = clickedEdgeStatement.parent;
 					if (graphParent) {
@@ -174,13 +172,11 @@ function getGeneralRefactorings(
 									) /* We only support edge statements that have no attributes */
 								) {
 									const statementSource = statement.source;
-									if (isNodeId(statementSource)) {
-										const lowerSourceText = getIdentifierText(
-											statementSource.id,
-										);
-										if (sourceText === lowerSourceText) {
-											candidates.push(statement);
-										}
+									if (
+										isNodeId(statementSource) &&
+										statementSource.id.symbol === source.id.symbol
+									) {
+										candidates.push(statement);
 									}
 								}
 							}

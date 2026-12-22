@@ -168,23 +168,13 @@ function getNodeCompletions(
 	exlucdedSymbols?: string[],
 ): lst.CompletionItem[] {
 	const res: lst.CompletionItem[] = [];
-	for (const [key, value] of symbols) {
-		if (exlucdedSymbols?.includes(key)) continue;
+	for (const value of symbols.values()) {
+		if (exlucdedSymbols?.includes(value.name)) continue;
 
-		let kind: lst.CompletionItemKind = lst.CompletionItemKind.Variable;
-		const a = value.firstMention.parent;
-		if (a) {
-			switch (a.kind) {
-				case syntaxKind.DirectedGraph:
-				case syntaxKind.UndirectedGraph:
-					kind = lst.CompletionItemKind.Class;
-					break;
-			}
-		}
-
+		const isHtml = value.firstMention.kind === syntaxKind.HtmlIdentifier;
 		res.push({
-			label: escapeIdentifierText(key),
-			kind: kind as lst.CompletionItemKind,
+			label: isHtml ? value.name : escapeIdentifierText(value.name),
+			kind: lst.CompletionItemKind.Variable,
 		});
 	}
 

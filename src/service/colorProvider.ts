@@ -19,6 +19,9 @@ const colorSchemes = new Map<string, Map<string, string>>([
 	["svg", new Map(Object.entries(languageFacts.svgColors))],
 ]);
 
+/** Graphviz resolves these before looking at the color scheme */
+const schemeIndependentColorNames = new Set(["black", "white", "lightgrey"]);
+
 const transparentColorNames = new Set(["transparent", "none", "invis"]);
 
 export function getDocumentColors(
@@ -44,13 +47,17 @@ export function getColorRepresentations(
 	];
 }
 
-/** Entries of a color list are only a part of a string, so they must not be quoted again. */
+/** Entries of a color list are only a part of a string (or HTML string), so they must not be quoted again. */
 function isInsideOfString(doc: DocumentLike, sf: SourceFile, range: Range): boolean {
 	if (!sf.graph) return false;
 
 	const offset = doc.offsetAt(range.start);
 	const node = findNodeAtOffset(sf.graph, offset);
-	return node?.kind === syntaxKind.QuotedTextIdentifier && getStart(sf, node) < offset;
+	return (
+		(node?.kind === syntaxKind.QuotedTextIdentifier ||
+			node?.kind === syntaxKind.HtmlIdentifier) &&
+		getStart(sf, node) < offset
+	);
 }
 
 function getColorInformation(
@@ -148,6 +155,8 @@ function parseNamedColor(text: string, currentScheme: string | undefined): Color
 		if (separator < 0) scheme = defaultColorScheme;
 		else if (separator > 1) scheme = name.substring(1, separator);
 		name = name.substring(Math.max(separator, 0) + 1);
+	} else if (schemeIndependentColorNames.has(name)) {
+		scheme = defaultColorScheme;
 	}
 
 	const hex = colorSchemes.get(scheme || defaultColorScheme)?.get(name);

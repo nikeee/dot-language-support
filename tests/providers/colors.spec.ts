@@ -141,6 +141,22 @@ void describe("Reference Finding", () => {
 			["graph { edge [colorscheme=svg] a [color=green] a -- b [color=green] }", [x11, svg]],
 			["graph { node [colorscheme=svg] a [colorscheme=x11 color=green] }", [x11]],
 			["graph { colorscheme=svg bgcolor=green a [color=green] }", [svg, x11]],
+			// The order within the same element does not matter
+			["graph { bgcolor=green colorscheme=svg }", [svg]],
+			["graph { graph [bgcolor=green] graph [colorscheme=svg] }", [svg]],
+			["graph { a [color=green] a [colorscheme=svg] }", [svg]],
+			["graph { node [color=green] node [colorscheme=svg] }", [svg]],
+			// Defaults only apply to elements that are created afterwards
+			["graph { a [color=green] node [colorscheme=svg] }", [x11]],
+			["graph { a -- b; node [colorscheme=svg] b [color=green] }", [x11]],
+			["graph { subgraph cluster { bgcolor=green } colorscheme=svg }", [x11]],
+			["graph { colorscheme=svg subgraph cluster { bgcolor=green } colorscheme=x11 }", [svg]],
+			// These are available in every scheme
+			["graph { a [colorscheme=blues9 color=black] }", ["#000000ff"]],
+			["graph { a [colorscheme=blues9 color=White] }", ["#ffffffff"]],
+			["graph { a [colorscheme=blues9 color=lightgrey] }", ["#d3d3d3ff"]],
+			["graph { a [colorscheme=blues9 color=lightgray] }", []],
+			['graph { a [colorscheme=blues9 color="//white"] }', []],
 			["graph { graph [colorscheme=svg] subgraph cluster { bgcolor=green } }", [svg]],
 			[
 				"graph { subgraph { node [colorscheme=svg] a [color=green] } b [color=green] }",
@@ -186,6 +202,9 @@ void describe("Reference Finding", () => {
 			const content = 'graph { a [color="red:blue"] }';
 			expect(represent(content, "red")).toEqual([{ label: "#ff8000" }]);
 			expect(represent(content, "blue")).toEqual([{ label: "#ff8000" }]);
+			expect(represent("graph { a [color=<red:blue>] }", "red")).toEqual([
+				{ label: "#ff8000" },
+			]);
 		});
 	});
 });

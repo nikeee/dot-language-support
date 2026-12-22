@@ -1,7 +1,7 @@
 import type { Range } from "vscode-languageserver-types";
 
 import type { DocumentLike } from "../index.ts";
-import { isIdentifierStart, skipTrivia } from "../scanner.ts";
+import { skipTrivia } from "../scanner.ts";
 import { type SourceFile, type SyntaxNode, syntaxKind } from "../types.ts";
 
 export function posRangeToRange(
@@ -50,19 +50,32 @@ export function syntaxNodeToRange(doc: DocumentLike, sourceFile: SourceFile, nod
 	};
 }
 
-export function escapeIdentifierText(text: string): string {
-	if (text === "") return quote("");
-	if (text.includes('"') || text.includes("\n")) {
-		const esc = text.replace(/"/, '\\"').replace(/\n/, "\\\n");
-		return quote(esc);
-	}
+const keywords = new Set(["graph", "digraph", "subgraph", "node", "edge", "strict"]);
 
-	const ch = text.charCodeAt(0);
-	if (!isIdentifierStart(ch) || text.includes(" ")) return quote(text);
-	return text;
+/** Returns the text as an ID that can be used in a document. Adds quotes only if necessary. */
+export function escapeIdentifierText(text: string): string {
+	return isUnquotedIdentifier(text) ? text : quote(text);
 }
 
-const quote = (s: string) => `"${s}"`;
+function isUnquotedIdentifier(text: string): boolean {
+	if (/^-?(?:\.\d+|\d+(?:\.\d*)?)$/.test(text)) return true;
+
+	return (
+		/^(?!\ufeff)[a-z_\u0080-\uffff][a-z\d_\u0080-\uffff]*$/i.test(text) &&
+		!keywords.has(text.toLowerCase())
+	);
+}
+
+function quote(text: string): string {
+	// A quote or the end of the text must not be preceded by an odd number of backslashes, since
+	// the last one would escape the quote.
+	const escaped = text.replace(
+		/(\\*)("|$)/g,
+		(_, backslashes: string, quoteChar: string) =>
+			backslashes + (backslashes.length % 2 ? "\\" : "") + (quoteChar && '\\"'),
+	);
+	return `"${escaped}"`;
+}
 
 export function assertNever(v: never): never {
 	throw new Error(`Should not have reached this. Value: ${v ?? ""}`);

@@ -4,6 +4,7 @@ import {
 	type Assignment,
 	type AttributeContainer,
 	type AttributeStatement,
+	type ColorInfo,
 	type ColorTable,
 	type CompassPortDeclaration,
 	type EdgeRhs,
@@ -38,11 +39,20 @@ const colorAttributes = new Set([
 	"labelfontcolor",
 ]);
 
-/** Values of "colorscheme" that are in effect for the elements of a (sub) graph */
-interface ColorSchemes {
-	graph?: string;
-	node?: string;
-	edge?: string;
+/**
+ * Colors of a single element (or of the defaults for elements). The order of "colorscheme" and the
+ * color attributes does not matter, so changing the scheme also affects colors that came before.
+ */
+interface ColorScope {
+	scheme?: string;
+	colors: ColorInfo[];
+}
+
+/** Scopes for the attributes of a (sub) graph and its defaults for nodes and edges */
+interface GraphColorScopes {
+	graph: ColorScope;
+	node: ColorScope;
+	edge: ColorScope;
 }
 
 interface Binder {
@@ -59,7 +69,8 @@ function createBinder(): Binder {
 	let parent: SyntaxNode | undefined;
 	let symbolTable: SymbolTable | undefined;
 	let colorTable: ColorTable | undefined;
-	let colorSchemes: ColorSchemes = {};
+	let colorScopes = createGraphColorScopes();
+	let nodeColorScopes = new Map<TypeSymbol, ColorScope>();
 	let gc: GraphContext = graphContext.None;
 
 	function bind(node: SyntaxNode): void {
@@ -130,7 +141,9 @@ function createBinder(): Binder {
 
 		if (node.id) {
 			bind(node.id);
-			ensureGlobalSymbol(node.id); // needs the concatenated text, see bindNodeId
+			// The graph is not a node, so it must not be part of the symbol table
+			const name = getSymbolName(node.id);
+			if (name) node.id.symbol = createSymbol(name, node.id);
 		}
 		if (node.strict) bind(node.strict);
 		bindChildren(node.statements);
@@ -141,16 +154,14 @@ function createBinder(): Binder {
 		bind(node.subject);
 		bindChildren(node.attributes);
 
-		const target = getAttributeStatementTarget(node);
-		colorSchemes[target] = getOwnColorScheme(node.attributes) ?? colorSchemes[target];
-		bindColors(node.attributes, colorSchemes[target]);
+		bindColors(node.attributes, colorScopes[getAttributeStatementTarget(node)]);
 
 		if (node.terminator) bind(node.terminator);
 	}
 
 	function bindEdgeStatement(node: EdgeStatement) {
 		bindChildren(node.attributes);
-		bindColors(node.attributes, getOwnColorScheme(node.attributes) ?? colorSchemes.edge);
+		bindColors(node.attributes, createColorScope(colorScopes.edge.scheme));
 		bindChildren(node.rhs);
 		bind(node.source);
 		if (node.terminator) bind(node.terminator);
@@ -161,7 +172,11 @@ function createBinder(): Binder {
 		bind(node.id);
 
 		bindChildren(node.attributes);
-		bindColors(node.attributes, getOwnColorScheme(node.attributes) ?? colorSchemes.node);
+		const { symbol } = node.id.id;
+		bindColors(
+			node.attributes,
+			(symbol && nodeColorScopes.get(symbol)) ?? createColorScope(colorScopes.node.scheme),
+		);
 		if (node.terminator) bind(node.terminator);
 	}
 
@@ -171,10 +186,10 @@ function createBinder(): Binder {
 		}
 
 		// Sub graphs inherit the defaults, but do not change those of their parent
-		const saveColorSchemes = colorSchemes;
-		colorSchemes = { ...saveColorSchemes };
+		const saveColorScopes = colorScopes;
+		colorScopes = createGraphColorScopes(saveColorScopes);
 		bindChildren(node.statements);
-		colorSchemes = saveColorSchemes;
+		colorScopes = saveColorScopes;
 	}
 
 	function bindSubGraphStatement(node: SubGraphStatement) {
@@ -192,9 +207,9 @@ function createBinder(): Binder {
 
 			const attributeName = getAttributeName(node.leftId);
 			if (attributeName === "colorscheme") {
-				colorSchemes.graph = getColorSchemeName(node.rightId);
+				setColorScheme(colorScopes.graph, getColorSchemeName(node.rightId));
 			} else if (colorAttributes.has(attributeName)) {
-				addColor(node.rightId, colorSchemes.graph);
+				addColor(node.rightId, colorScopes.graph);
 			}
 		}
 
@@ -253,7 +268,14 @@ function createBinder(): Binder {
 	function bindNormalPortDeclaration(node: NormalPortDeclaration) {
 		bind(node.colon);
 		bind(node.id);
-		ensureGlobalSymbol(node.id); // needs the concatenated text, see bindNodeId
+
+		// Ports are only meaningful in combination with their node
+		const nodeSymbol = (node.parent as NodeId).id.symbol;
+		if (nodeSymbol) {
+			nodeSymbol.ports ??= createSymbolTable();
+			ensureSymbolOnTable(getSymbolName(node.id), node.id, nodeSymbol.ports);
+		}
+
 		if (node.compassPt) bind(node.compassPt);
 	}
 
@@ -265,6 +287,12 @@ function createBinder(): Binder {
 	function bindNodeId(node: NodeId) {
 		bind(node.id);
 		ensureGlobalSymbol(node.id); // global symbol calls concatenated text, we need to bind the id beforehand
+
+		// Defaults only apply to nodes that are created after them
+		const { symbol } = node.id;
+		if (symbol && !nodeColorScopes.has(symbol))
+			nodeColorScopes.set(symbol, createColorScope(colorScopes.node.scheme));
+
 		if (node.port) bind(node.port);
 	}
 
@@ -309,10 +337,12 @@ function createBinder(): Binder {
 
 	function ensureSymbolOnTable(name: string, node: SyntaxNode, symbols: SymbolTable) {
 		if (!name) return;
-		let sym = symbols.get(name);
+		// `<a>` and `"<a>"` have the same name, but are different nodes
+		const key = node.kind === syntaxKind.HtmlIdentifier ? `\0${name}` : name;
+		let sym = symbols.get(key);
 		if (sym === undefined) {
 			sym = createSymbol(name, node);
-			symbols.set(name, sym);
+			symbols.set(key, sym);
 		} else {
 			if (!sym.references) sym.references = [node];
 			else sym.references.push(node);
@@ -320,43 +350,49 @@ function createBinder(): Binder {
 		node.symbol = sym;
 	}
 
-	function addColor(node: Identifier, scheme: string | undefined) {
+	function createColorScope(scheme?: string): ColorScope {
+		return { scheme, colors: [] };
+	}
+
+	function createGraphColorScopes(parent?: GraphColorScopes): GraphColorScopes {
+		return {
+			graph: createColorScope(parent?.graph.scheme),
+			node: createColorScope(parent?.node.scheme),
+			edge: createColorScope(parent?.edge.scheme),
+		};
+	}
+
+	function setColorScheme(scope: ColorScope, scheme: string) {
+		scope.scheme = scheme;
+		for (const color of scope.colors) color.scheme = scheme;
+	}
+
+	function addColor(node: Identifier, scope: ColorScope) {
 		if (colorTable === undefined) throw "colorTable is undefined";
-		colorTable.push({ node, scheme });
+		const color = { node, scheme: scope.scheme };
+		colorTable.push(color);
+		scope.colors.push(color);
 	}
 
 	/** Needs to be called after the attributes have been bound */
-	function bindColors(
-		attributes: SyntaxNodeArray<AttributeContainer>,
-		scheme: string | undefined,
-	) {
+	function bindColors(attributes: SyntaxNodeArray<AttributeContainer>, scope: ColorScope) {
 		for (const { assignments } of attributes) {
 			for (const { leftId, rightId } of assignments) {
-				if (colorAttributes.has(getAttributeName(leftId)) && !nodeContainsErrors(rightId)) {
-					addColor(rightId, scheme);
+				const name = getAttributeName(leftId);
+				if (name === "colorscheme") {
+					setColorScheme(scope, getColorSchemeName(rightId));
+				} else if (colorAttributes.has(name) && !nodeContainsErrors(rightId)) {
+					addColor(rightId, scope);
 				}
 			}
 		}
-	}
-
-	function getOwnColorScheme(
-		attributes: SyntaxNodeArray<AttributeContainer>,
-	): string | undefined {
-		let scheme: string | undefined;
-		for (const { assignments } of attributes) {
-			for (const { leftId, rightId } of assignments) {
-				if (getAttributeName(leftId) === "colorscheme")
-					scheme = getColorSchemeName(rightId);
-			}
-		}
-		return scheme;
 	}
 
 	function getColorSchemeName(id: Identifier): string {
 		return getIdentifierText(id).toLowerCase();
 	}
 
-	function getAttributeStatementTarget(node: AttributeStatement): keyof ColorSchemes {
+	function getAttributeStatementTarget(node: AttributeStatement): keyof GraphColorScopes {
 		switch (node.subject.kind) {
 			case syntaxKind.GraphKeyword:
 				return "graph";
@@ -391,7 +427,8 @@ function createBinder(): Binder {
 		bind: file => {
 			symbolTable = createSymbolTable();
 			colorTable = [];
-			colorSchemes = {};
+			colorScopes = createGraphColorScopes();
+			nodeColorScopes = new Map();
 			const { graph } = file;
 			if (graph) bind(graph);
 			file.symbols = symbolTable;

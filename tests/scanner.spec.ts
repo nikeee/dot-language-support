@@ -67,7 +67,7 @@ void describe("Scanner", () => {
 
 		void test("is a different node than the text identifier with the same content", () => {
 			const sf = createParserWithText("graph { <b>; b }", true);
-			expect([...sf.symbols!.keys()]).toEqual(["<b>", "b"]);
+			expect([...sf.symbols!.values()].map(s => s.name)).toEqual(["<b>", "b"]);
 		});
 	});
 });

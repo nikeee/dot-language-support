@@ -5,7 +5,6 @@ import type { DocumentLike } from "../index.ts";
 import {
 	type EdgeSourceOrTarget,
 	type Graph,
-	type Identifier,
 	type NodeId,
 	type SourceFile,
 	type Statement,
@@ -13,6 +12,7 @@ import {
 	type SyntaxNode,
 	type SyntaxNodeArray,
 	syntaxKind,
+	type TypeSymbol,
 } from "../types.ts";
 import { syntaxNodeToRange } from "./util.ts";
 
@@ -60,14 +60,14 @@ function getStatementSymbols(
 ): DocumentSymbol[] {
 	const res: DocumentSymbol[] = [];
 	// A node may be mentioned many times, but it is only declared once
-	const seenNodeNames = new Set<string>();
+	const seenNodes = new Set<TypeSymbol>();
 
 	const addEndpoint = (endpoint: EdgeSourceOrTarget) => {
 		if (endpoint.kind === syntaxKind.SubGraph) {
 			res.push(getSubGraphSymbol(doc, sf, endpoint));
 			return;
 		}
-		const symbol = getNodeSymbol(doc, sf, endpoint, seenNodeNames);
+		const symbol = getNodeSymbol(doc, sf, endpoint, seenNodes);
 		if (symbol) res.push(symbol);
 	};
 
@@ -97,22 +97,17 @@ function getNodeSymbol(
 	doc: DocumentLike,
 	sf: SourceFile,
 	nodeId: NodeId,
-	seenNodeNames: Set<string>,
+	seenNodes: Set<TypeSymbol>,
 ): DocumentSymbol | undefined {
-	const name = getNodeName(nodeId.id);
-	if (!name || seenNodeNames.has(name)) return undefined;
-	seenNodeNames.add(name);
+	const { symbol } = nodeId.id;
+	if (!symbol || seenNodes.has(symbol)) return undefined;
+	seenNodes.add(symbol);
 
 	return {
-		name,
+		name: symbol.name,
 		kind: SymbolKind.Variable,
 		range: syntaxNodeToRange(doc, sf, nodeId),
 		selectionRange: syntaxNodeToRange(doc, sf, nodeId.id as SyntaxNode),
 		children: [],
 	};
-}
-
-function getNodeName(id: Identifier): string | undefined {
-	const text = getIdentifierText(id);
-	return text ? text : undefined;
 }
