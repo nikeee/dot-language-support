@@ -16,6 +16,7 @@ import { hover } from "./hover.ts";
 import { findDeclaration, findDefinition, findReferences } from "./reference.ts";
 import { prepareRename, type PrepareRenameResult, renameSymbol } from "./rename.ts";
 import { getSelectionRanges } from "./selectionRange.ts";
+import { getSemanticTokens, getSemanticTokensLegend } from "./semanticTokens.ts";
 import { validateDocument } from "./validation.ts";
 
 export type { PrepareRenameResult };
@@ -85,6 +86,10 @@ export interface LanguageService {
 
 	getDocumentSymbols(doc: DocumentLike, sourceFile: SourceFile): lst.DocumentSymbol[];
 
+	getSemanticTokens(doc: DocumentLike, sourceFile: SourceFile): lst.SemanticTokens;
+	/** Needed to decode the result of `getSemanticTokens` */
+	getSemanticTokensLegend(): lst.SemanticTokensLegend;
+
 	getDocumentColors(doc: DocumentLike, sourceFile: SourceFile): ColorInformation[] | undefined;
 	getColorRepresentations(
 		doc: DocumentLike,
@@ -134,6 +139,8 @@ export function createService(): LanguageService {
 		getSelectionRanges,
 		getFoldingRanges,
 		getDocumentSymbols,
+		getSemanticTokens,
+		getSemanticTokensLegend,
 		getDocumentColors,
 		getColorRepresentations,
 		getCodeActions,
