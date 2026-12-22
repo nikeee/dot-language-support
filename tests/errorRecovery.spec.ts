@@ -87,4 +87,12 @@ void describe("Error Recovery", () => {
 			expect(h?.contents).toBe("(node) a");
 		});
 	});
+
+	void test("trailing content is covered up to its last character", () => {
+		for (const trailing of ["x", "foo bar"]) {
+			const content = `graph {}${trailing}`;
+			const [, sf] = ensureDocAndSourceFile(content);
+			expect(sf.diagnostics).toMatchObject([{ start: 8, end: content.length }]);
+		}
+	});
 });

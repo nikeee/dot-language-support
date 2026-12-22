@@ -104,7 +104,7 @@ export class Parser {
 			if (this.#token() !== syntaxKind.EndOfFileToken) {
 				this.#parseErrorAtPosition(
 					this.scanner.tokenPos,
-					this.scanner.text.length - 1,
+					this.scanner.text.length,
 					"Content after the end of a graph declaration is invalid.",
 					{ source: errorSource.Parse, sub: parseError.TrailingData },
 				);
