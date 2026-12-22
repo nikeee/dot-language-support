@@ -11,7 +11,7 @@ import type {
 } from "../../index.ts";
 import { commandIds } from "../codeAction.ts";
 import { getStart } from "../util.ts";
-import { type ExecutableCommand, getSemicolonReplacement } from "./common.ts";
+import { type ExecutableCommand, isTokenSeparator } from "./common.ts";
 
 export interface ConsolidateDescendantsCommand extends lst.Command {
 	command: typeof commandIds.ConsolidateDescendants;
@@ -88,7 +88,9 @@ export function execute(
 		if (descendant.terminator !== undefined) {
 			const terminatorStart = getStart(sourceFile, descendant.terminator);
 			edits.push({
-				newText: getSemicolonReplacement(sourceFile.content, terminatorStart),
+				newText: isTokenSeparator(sourceFile.content.charAt(descendant.terminator.end))
+					? ""
+					: " ",
 				range: {
 					start: doc.positionAt(terminatorStart),
 					end: doc.positionAt(descendant.terminator.end),

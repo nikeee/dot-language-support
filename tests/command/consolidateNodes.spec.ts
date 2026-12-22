@@ -200,4 +200,10 @@ void describe("Consolidate graph command execution", () => {
 			"digraph { a -> { b c }; a -> b; }",
 		);
 	});
+
+	void test("separates the statements around a removed subgraph target", () => {
+		expect(consolidate("digraph { a -> b x a -> { c };d }")).toBe(
+			"digraph { a -> { b { c } } x d }",
+		);
+	});
 });
