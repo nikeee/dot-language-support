@@ -562,7 +562,8 @@ export const characterCodes = {
 } as const;
 
 export type SymbolTable = Map<string, TypeSymbol>;
-export type ColorTable = Map<string, ColorInfo>;
+/** Every mention of a color, in the order they were bound */
+export type ColorTable = ColorInfo[];
 
 export interface TypeSymbol {
 	name: string;
@@ -572,7 +573,9 @@ export interface TypeSymbol {
 }
 
 export interface ColorInfo {
-	node: SyntaxNode;
+	node: Identifier;
+	/** Lower-cased value of the "colorscheme" attribute that applies to this color */
+	scheme?: string;
 }
 
 /** Color representation for LSP */

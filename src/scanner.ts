@@ -421,7 +421,8 @@ export class DefaultScanner implements Scanner {
 				console.assert(subTagsLevel >= 0);
 
 				if (subTagsLevel === 0) {
-					result += this.text.substring(start, this.pos);
+					// The closing ">" is not part of the content
+					result += this.text.substring(start, this.pos - 1);
 					break;
 				}
 				--subTagsLevel;
@@ -443,36 +444,37 @@ export class DefaultScanner implements Scanner {
 				result += this.text.substring(start, this.pos);
 				this.tokenFlags |= tokenFlags.Unterminated;
 				this.isUnterminated = true;
-				this.#error("Unterminated string", scanError.Unterminated);
+				// Strings may span multiple lines, so the end of the file is far away from the
+				// actual problem. Report the opening quote instead.
+				this.#error(
+					"Unterminated string",
+					scanError.Unterminated,
+					diagnosticCategory.Error,
+					this.tokenPos,
+					1,
+				);
 				break;
 			}
 			const ch = this.text.charCodeAt(this.pos);
 
-			if (ch === characterCodes.backslash) {
+			if (hasBackslash) {
+				hasBackslash = false;
+			} else if (ch === characterCodes.backslash) {
 				hasBackslash = true;
-			} else {
-				if (hasBackslash) {
-					hasBackslash = false;
-				} else {
-					if (ch === quote) {
-						result += this.text.substring(start, this.pos);
-						this.pos++;
-						break;
-					}
-					if (isLineBreak(ch)) {
-						result += this.text.substring(start, this.pos);
-						this.tokenFlags |= tokenFlags.Unterminated;
-						this.isUnterminated = true;
-						this.#error("Unterminated string", scanError.Unterminated);
-						break;
-					}
-				}
+			} else if (ch === quote) {
+				result += this.text.substring(start, this.pos);
+				this.pos++;
+				break;
 			}
 
 			this.pos++;
 		}
-		const removedEscapes = result.replace(/\\"/g, '"').replace(/\\(\r?\n)/g, "$1");
-		return removedEscapes;
+		// Only escaped quotes and line continuations are resolved here. All other escapes
+		// (including "\\\\") are kept, they are interpreted depending on the attribute.
+		return result.replace(/\\(\\|"|\r?\n)/g, (match, escaped) => {
+			if (escaped === "\\") return match;
+			return escaped === '"' ? '"' : "";
+		});
 	}
 
 	#scanNumber(): string {
@@ -658,7 +660,7 @@ export function isIdentifierStart(ch: number): boolean {
 	return (
 		(ch >= characterCodes.A && ch <= characterCodes.Z) ||
 		(ch >= characterCodes.a && ch <= characterCodes.z) ||
-		(ch >= 0x80 && ch <= 0xff) ||
+		(ch >= 0x80 && ch !== characterCodes.byteOrderMark) || // See isIdentifierPart
 		ch === characterCodes._ ||
 		(ch >= characterCodes._0 && ch <= characterCodes._9) || // Numerals
 		ch === characterCodes.minus ||
@@ -675,7 +677,8 @@ function isIdentifierPart(ch: number): boolean {
 		(ch >= characterCodes.a && ch <= characterCodes.z) ||
 		(ch >= characterCodes._0 && ch <= characterCodes._9) ||
 		ch === characterCodes._ ||
-		(ch >= 0x80 && ch <= 0xff) // Extended ASCII (\200-\377)
+		// The spec allows the bytes \200-\377. In UTF-8, every non-ASCII character consists of these.
+		ch >= 0x80
 	);
 }
 

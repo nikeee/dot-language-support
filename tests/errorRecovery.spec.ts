@@ -41,6 +41,28 @@ void describe("Error Recovery", () => {
 		});
 	});
 
+	void describe("incomplete input does not swallow the following token", () => {
+		for (const id of ['"a" +', "a:p:"]) {
+			void test(`"${id}" before "}"`, () => {
+				const [, sf] = ensureDocAndSourceFile(`graph { ${id} }`);
+				expect(sf.diagnostics).toHaveLength(1);
+				// The error is at the closing brace, which still closes the graph
+				expect(sf.diagnostics[0].start).toBe(`graph { ${id} `.length);
+			});
+		}
+
+		void test("only quoted strings can be concatenated", () => {
+			const [, sf] = ensureDocAndSourceFile(`graph { "a" + b }`);
+			expect(sf.diagnostics).toHaveLength(1);
+			expect([...sf.symbols!.keys()]).toEqual(["a", "b"]);
+		});
+
+		void test("complete compass ports are still accepted", () => {
+			const [, sf] = ensureDocAndSourceFile(`graph { a:n -- b:p:se -- c:p:"n" -- d:p:_ }`);
+			expect(sf.diagnostics).toEqual([]);
+		});
+	});
+
 	void describe("carriage returns", () => {
 		void test("skipTrivia terminates on a lone CR", () => {
 			expect(skipTrivia("a\rb", 1)).toBe(2);

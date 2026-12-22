@@ -4,7 +4,6 @@ import {
 	type Assignment,
 	type AttributeContainer,
 	type AttributeStatement,
-	type ColorInfo,
 	type ColorTable,
 	type CompassPortDeclaration,
 	type EdgeRhs,
@@ -29,6 +28,23 @@ import {
 	type TypeSymbol,
 } from "./types.ts";
 
+/** Attributes whose value is a color or a list of colors. Lower cased. */
+const colorAttributes = new Set([
+	"color",
+	"fillcolor",
+	"bgcolor",
+	"fontcolor",
+	"pencolor",
+	"labelfontcolor",
+]);
+
+/** Values of "colorscheme" that are in effect for the elements of a (sub) graph */
+interface ColorSchemes {
+	graph?: string;
+	node?: string;
+	edge?: string;
+}
+
 interface Binder {
 	bind(file: SourceFile): void;
 }
@@ -43,6 +59,7 @@ function createBinder(): Binder {
 	let parent: SyntaxNode | undefined;
 	let symbolTable: SymbolTable | undefined;
 	let colorTable: ColorTable | undefined;
+	let colorSchemes: ColorSchemes = {};
 	let gc: GraphContext = graphContext.None;
 
 	function bind(node: SyntaxNode): void {
@@ -112,8 +129,8 @@ function createBinder(): Binder {
 		}
 
 		if (node.id) {
-			ensureGlobalSymbol(node.id);
 			bind(node.id);
+			ensureGlobalSymbol(node.id); // needs the concatenated text, see bindNodeId
 		}
 		if (node.strict) bind(node.strict);
 		bindChildren(node.statements);
@@ -123,11 +140,17 @@ function createBinder(): Binder {
 		// ensureGlobalSymbol(node.subject); // TODO: this treats "node", "edge", "graph" as symbols. is this correct?
 		bind(node.subject);
 		bindChildren(node.attributes);
+
+		const target = getAttributeStatementTarget(node);
+		colorSchemes[target] = getOwnColorScheme(node.attributes) ?? colorSchemes[target];
+		bindColors(node.attributes, colorSchemes[target]);
+
 		if (node.terminator) bind(node.terminator);
 	}
 
 	function bindEdgeStatement(node: EdgeStatement) {
 		bindChildren(node.attributes);
+		bindColors(node.attributes, getOwnColorScheme(node.attributes) ?? colorSchemes.edge);
 		bindChildren(node.rhs);
 		bind(node.source);
 		if (node.terminator) bind(node.terminator);
@@ -138,6 +161,7 @@ function createBinder(): Binder {
 		bind(node.id);
 
 		bindChildren(node.attributes);
+		bindColors(node.attributes, getOwnColorScheme(node.attributes) ?? colorSchemes.node);
 		if (node.terminator) bind(node.terminator);
 	}
 
@@ -145,7 +169,12 @@ function createBinder(): Binder {
 		if (node.id) {
 			/* ensureSymbol(node.id); */ bind(node.id);
 		}
+
+		// Sub graphs inherit the defaults, but do not change those of their parent
+		const saveColorSchemes = colorSchemes;
+		colorSchemes = { ...saveColorSchemes };
 		bindChildren(node.statements);
+		colorSchemes = saveColorSchemes;
 	}
 
 	function bindSubGraphStatement(node: SubGraphStatement) {
@@ -161,15 +190,11 @@ function createBinder(): Binder {
 		if (node.rightId && !nodeContainsErrors(node.rightId)) {
 			// if right-id is all-okay, we can look if it provides something for our tables
 
-			// if the leftId is "color", rightId provides a color
-			if (isAttributeName("color", node.leftId)) {
-				ensureGlobalColor(node.rightId);
-			} else if (isAttributeName("fillcolor", node.leftId)) {
-				ensureGlobalColor(node.rightId);
-			} else if (isAttributeName("bgcolor", node.leftId)) {
-				ensureGlobalColor(node.rightId);
-			} else if (isAttributeName("fontcolor", node.leftId)) {
-				ensureGlobalColor(node.rightId);
+			const attributeName = getAttributeName(node.leftId);
+			if (attributeName === "colorscheme") {
+				colorSchemes.graph = getColorSchemeName(node.rightId);
+			} else if (colorAttributes.has(attributeName)) {
+				addColor(node.rightId, colorSchemes.graph);
 			}
 		}
 
@@ -222,24 +247,13 @@ function createBinder(): Binder {
 
 		bind(node.rightId); // TODO: What to do with rightId? Also add it to the symbol table? Or create a value table?
 
-		if (node.rightId && !nodeContainsErrors(node.rightId)) {
-			// TODO: Look out for other assignments that can assign colors
-
-			// if right-id is all-okay, we can look if it provides something for our tables
-
-			// if the leftId is "color", rightId provides a color
-			if (isAttributeName("color", node.leftId)) {
-				ensureGlobalColor(node.rightId);
-			}
-		}
-
 		if (node.terminator) bind(node.terminator);
 	}
 
 	function bindNormalPortDeclaration(node: NormalPortDeclaration) {
 		bind(node.colon);
-		ensureGlobalSymbol(node.id);
 		bind(node.id);
+		ensureGlobalSymbol(node.id); // needs the concatenated text, see bindNodeId
 		if (node.compassPt) bind(node.compassPt);
 	}
 
@@ -261,17 +275,14 @@ function createBinder(): Binder {
 	function createSymbolTable(): SymbolTable {
 		return new Map<string, TypeSymbol>();
 	}
-	function createColorTable(): ColorTable {
-		return new Map<string, ColorInfo>();
-	}
 
 	function ensureMemberSymbol(node: SyntaxNode, carrier: Identifier) {
 		if (node && carrier && isIdentifierNode(node)) {
-			const name = getIdentifierText(node);
+			const name = getSymbolName(node);
 			if (name === undefined) return;
 
 			const carrierSymbol = carrier.symbol;
-			if (carrierSymbol === undefined) throw "carrierSymbol is undefined";
+			if (carrierSymbol === undefined) return; // Empty identifiers do not have a symbol
 
 			let symbols = carrierSymbol.members;
 			if (symbols === undefined) carrierSymbol.members = symbols = createSymbolTable();
@@ -285,7 +296,7 @@ function createBinder(): Binder {
 	function ensureGlobalSymbol(node: SyntaxNode) {
 		if (node && isIdentifierNode(node)) {
 			const symbols = symbolTable;
-			const name = getIdentifierText(node);
+			const name = getSymbolName(node);
 
 			if (name === undefined) return;
 			if (symbols === undefined) throw "symbolTable is undefined";
@@ -309,20 +320,51 @@ function createBinder(): Binder {
 		node.symbol = sym;
 	}
 
-	function ensureGlobalColor(node: Identifier) {
-		if (node && isIdentifierNode(node)) {
-			const colors = colorTable;
-			const name = getIdentifierText(node);
+	function addColor(node: Identifier, scheme: string | undefined) {
+		if (colorTable === undefined) throw "colorTable is undefined";
+		colorTable.push({ node, scheme });
+	}
 
-			if (name === undefined) return;
-			if (colors === undefined) throw "symbolTable is undefined";
-
-			const color = createColor(node);
-			colors.set(name, color);
-
-			return;
+	/** Needs to be called after the attributes have been bound */
+	function bindColors(
+		attributes: SyntaxNodeArray<AttributeContainer>,
+		scheme: string | undefined,
+	) {
+		for (const { assignments } of attributes) {
+			for (const { leftId, rightId } of assignments) {
+				if (colorAttributes.has(getAttributeName(leftId)) && !nodeContainsErrors(rightId)) {
+					addColor(rightId, scheme);
+				}
+			}
 		}
-		console.warn("ensureSymbol called on non-identifier node");
+	}
+
+	function getOwnColorScheme(
+		attributes: SyntaxNodeArray<AttributeContainer>,
+	): string | undefined {
+		let scheme: string | undefined;
+		for (const { assignments } of attributes) {
+			for (const { leftId, rightId } of assignments) {
+				if (getAttributeName(leftId) === "colorscheme")
+					scheme = getColorSchemeName(rightId);
+			}
+		}
+		return scheme;
+	}
+
+	function getColorSchemeName(id: Identifier): string {
+		return getIdentifierText(id).toLowerCase();
+	}
+
+	function getAttributeStatementTarget(node: AttributeStatement): keyof ColorSchemes {
+		switch (node.subject.kind) {
+			case syntaxKind.GraphKeyword:
+				return "graph";
+			case syntaxKind.NodeKeyword:
+				return "node";
+			case syntaxKind.EdgeKeyword:
+				return "edge";
+		}
 	}
 
 	function createSymbol(name: string, node: SyntaxNode): TypeSymbol {
@@ -335,23 +377,21 @@ function createBinder(): Binder {
 		};
 	}
 
-	function createColor(node: Identifier): ColorInfo {
-		return {
-			node,
-		};
+	function getAttributeName(id: Identifier): string {
+		return getIdentifierText(id).trim().toLowerCase();
 	}
 
-	/**
-	 * @param name Pass lower cased
-	 */
-	function isAttributeName(name: string, id?: Identifier): boolean {
-		return id ? getIdentifierText(id).trim().toLowerCase() === name : false;
+	/** `<a>` and `a` are different nodes, so the brackets have to be part of the symbol name */
+	function getSymbolName(id: Identifier): string {
+		const text = getIdentifierText(id);
+		return id.kind === syntaxKind.HtmlIdentifier ? `<${text}>` : text;
 	}
 
 	return {
 		bind: file => {
 			symbolTable = createSymbolTable();
-			colorTable = createColorTable();
+			colorTable = [];
+			colorSchemes = {};
 			const { graph } = file;
 			if (graph) bind(graph);
 			file.symbols = symbolTable;

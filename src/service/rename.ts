@@ -31,7 +31,7 @@ export function renameSymbol(
 		isRenameableNode(parent)
 	) {
 		const nodeSymbol = node.symbol;
-		if (!nodeSymbol) throw "node.symbol is not bound";
+		if (!nodeSymbol) return undefined;
 
 		const r = nodeSymbol.references;
 		const refs = r ? [nodeSymbol.firstMention, ...r] : [nodeSymbol.firstMention];

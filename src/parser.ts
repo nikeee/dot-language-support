@@ -217,7 +217,18 @@ export class Parser {
 		// Quoted strings can be concatenated
 		// If we have a + as the next token and the token after that is a quoted string
 		// -> consume plus token, so the rest can be handled by the list parsing
-		if (this.#token() === syntaxKind.PlusToken) this.#nextToken();
+		if (this.#token() === syntaxKind.PlusToken) {
+			this.#nextToken();
+
+			if (this.#token() !== syntaxKind.StringLiteral) {
+				this.#parseErrorAtCurrentToken(
+					'Expected a quoted string after "+".',
+					parseError.ExpectationFailed,
+				);
+				node.text = "";
+				return this.#finishNode(node);
+			}
+		}
 
 		const text = this.scanner.tokenValue;
 		this.#nextToken();
@@ -580,7 +591,12 @@ export class Parser {
 
 		// TODO: compass points are just identifiers -> parse them as identifiers and set a flag for being a compass point?
 		node.colon = this.#parseTokenNode();
-		node.compassPt = this.#parseTokenNode();
+		if (this.#isIdentifier() || this.#isCompassPortKind(this.#token())) {
+			node.compassPt = this.#parseTokenNode();
+		} else {
+			this.#reportExpectedError([syntaxKind.TextIdentifier]);
+			node.compassPt = this.#createMissingNode(syntaxKind.CompassCenterToken);
+		}
 
 		return this.#finishNode(node);
 	}

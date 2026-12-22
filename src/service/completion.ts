@@ -94,7 +94,7 @@ export function getCompletions(
 		const attribute = prevNode;
 		if (!attribute) return [];
 
-		if (!attribute.parent) throw "sourceFile is not bound";
+		if (!attribute.parent) return []; // The graph itself does not have a parent
 
 		const parent = attribute.parent;
 		if (parent.kind === syntaxKind.Assignment) {

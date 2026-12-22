@@ -23,7 +23,8 @@ export function findReferences(
 
 	if (isIdentifierNode(node)) {
 		const nodeSymbol = node.symbol;
-		if (!nodeSymbol) throw "node.symbol is not bound";
+		// Not every identifier has a symbol, for example attribute values
+		if (!nodeSymbol) return [];
 
 		const refs = nodeSymbol.references || [];
 		let symbolRefs: SyntaxNode[];
@@ -70,7 +71,7 @@ export function findDefinition(
 
 	if (isIdentifierNode(node)) {
 		const nodeSymbol = node.symbol;
-		if (!nodeSymbol) throw "node.symbol is not bound";
+		if (!nodeSymbol) return undefined;
 
 		// TODO: These are unused?
 		// const refs = nodeSymbol.references || [];
@@ -115,7 +116,7 @@ export function findDeclaration(
 
 	const nodeSymbol = node.symbol;
 	if (!nodeSymbol) {
-		throw "node.symbol is not bound";
+		return undefined;
 	}
 
 	const firstUse = nodeSymbol.firstMention;
