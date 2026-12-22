@@ -264,4 +264,15 @@ void describe("Hover Handling", () => {
 			expect(r.text).toEqual("subgraph cluster_0 { a -- b }");
 		});
 	});
+
+	function hoverContents(content: string, needle: string) {
+		return hoverSample(content)(content.indexOf(needle)).contents;
+	}
+
+	void test("ports", () => {
+		const content = "graph { a:port1:ne -- b:sw }";
+		expect(hoverContents(content, "port1")).toBe("(port) a:port1:ne");
+		expect(hoverContents(content, "ne ")).toBe("(port) a:port1:ne");
+		expect(hoverContents(content, "sw")).toBe("(port) b:sw");
+	});
 });

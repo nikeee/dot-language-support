@@ -19,7 +19,7 @@ import {
 } from "../types.ts";
 import { getEdgeStr } from "./command/common.ts";
 import { attributeDescriptions } from "./languageFacts.ts";
-import { posRangeToRange } from "./util.ts";
+import { getStart, posRangeToRange } from "./util.ts";
 
 interface HoverResult {
 	contents: string;
@@ -43,7 +43,7 @@ export function hover(
 }
 
 function getNodeHover(doc: DocumentLike, sf: SourceFile, n: SyntaxNode): lst.Hover | undefined {
-	const result = getHoverContents(n);
+	const result = getHoverContents(sf, n);
 
 	if (result) {
 		const { pos, end } = result.range ?? { pos: n.pos, end: n.end };
@@ -64,7 +64,7 @@ function getAssignedLabel(statement: NodeStatement) {
 // TODO: Maybe improve this to use something like
 // type HoverHandler = (node: SyntaxNode, parent?: SyntaxNode) => undefined | string;
 // TODO: Handle all leafs of the syntax tree
-function getHoverContents(n: SyntaxNode): HoverResult | undefined {
+function getHoverContents(sf: SourceFile, n: SyntaxNode): HoverResult | undefined {
 	if (isIdentifierNode(n)) {
 		const parent = n.parent;
 		if (parent) {
@@ -142,6 +142,14 @@ function getHoverContents(n: SyntaxNode): HoverResult | undefined {
 				case syntaxKind.EdgeRhs:
 					return getEdgeHover(parent as EdgeRhs);
 			}
+			const nodeId = findParentNodeId(parent);
+			if (nodeId) {
+				const text = sf.content.substring(getStart(sf, nodeId), nodeId.end);
+				return {
+					contents: `(port) ${text}`,
+					range: { pos: nodeId.pos, end: nodeId.end },
+				};
+			}
 			const fallbackParent = syntaxKindNames[parent.kind];
 			return fallbackParent ? { contents: fallbackParent } : undefined;
 		}
@@ -169,6 +177,18 @@ function getHoverContents(n: SyntaxNode): HoverResult | undefined {
 		default:
 			return undefined;
 	}
+}
+
+/** Finds the node that a port declaration belongs to */
+function findParentNodeId(port: SyntaxNode): SyntaxNode | undefined {
+	let curr: SyntaxNode | undefined = port;
+	while (
+		curr?.kind === syntaxKind.NormalPortDeclaration ||
+		curr?.kind === syntaxKind.CompassPortDeclaration
+	) {
+		curr = curr.parent;
+	}
+	return curr?.kind === syntaxKind.NodeId ? curr : undefined;
 }
 
 function getGraphHover(g: Graph): HoverResult {
