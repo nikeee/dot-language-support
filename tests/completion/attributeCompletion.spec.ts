@@ -247,4 +247,19 @@ void describe("Attribute completion", () => {
 		);
 		expect(complete("graph { a [|color=red] }", "shape")).toBe("graph { a [shape=color=red] }");
 	});
+
+	void test("an unclosed bracket does not swallow a node list", () => {
+		for (const [content, expected] of [
+			["graph { a [\n b, c -- d }", ["a", "b", "c", "d"]],
+			["graph { a [\n b, c [color=red] }", ["a", "b", "c"]],
+			["graph { a [\n b, c; d }", ["a", "b", "c", "d"]],
+			["graph { a [\n b, c }", ["a", "b", "c"]],
+			["graph { a [foo, bar] }", ["a"]],
+			["graph { a [foo, bar, x=y] }", ["a"]],
+			["graph { a [foo,] }", ["a"]],
+		] as const) {
+			const [, sf] = ensureDocAndSourceFile(content);
+			expect([...sf.symbols!.keys()].sort()).toEqual(expected);
+		}
+	});
 });

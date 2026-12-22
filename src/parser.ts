@@ -378,15 +378,18 @@ export class Parser {
 		console.assert(this.#isIdentifier());
 
 		this.#nextToken();
-		switch (this.#token()) {
-			case syntaxKind.EqualsToken:
-			// The value is missing. This happens while typing the name of an attribute.
-			case syntaxKind.CloseBracketToken:
-			case syntaxKind.CommaToken:
-				return true;
-			default:
-				return false;
+
+		// Values may be missing while typing the name of an attribute: `[foo, bar]`
+		// If the closing bracket is missing, this could also be a node list of the next statement.
+		// So everything up to the next "=" or "]" has to look like an attribute list.
+		while (this.#token() === syntaxKind.CommaToken) {
+			this.#nextToken();
+			if (this.#isIdentifier()) this.#nextToken();
 		}
+		return (
+			this.#token() === syntaxKind.EqualsToken ||
+			this.#token() === syntaxKind.CloseBracketToken
+		);
 	}
 
 	#parseIdEqualsIdStatement(): IdEqualsIdStatement {
