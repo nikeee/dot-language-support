@@ -237,4 +237,14 @@ void describe("Attribute completion", () => {
 		const [, sf] = ensureDocAndSourceFile("graph { a [\n b -- c }");
 		expect([...sf.symbols!.keys()].sort()).toEqual(["a", "b", "c"]);
 	});
+
+	void test("does not replace an attribute after the cursor", () => {
+		expect(complete("graph { a [x=y,\n  |\n  color=red] }", "shape")).toBe(
+			"graph { a [x=y,\n  shape=\n  color=red] }",
+		);
+		expect(complete("graph { a [ | color=red] }", "shape")).toBe(
+			"graph { a [ shape= color=red] }",
+		);
+		expect(complete("graph { a [|color=red] }", "shape")).toBe("graph { a [shape=color=red] }");
+	});
 });

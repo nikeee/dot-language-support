@@ -13,7 +13,7 @@ import {
 	syntaxNodeFlags,
 } from "../types.ts";
 import * as languageFacts from "./languageFacts.ts";
-import { escapeIdentifierText, syntaxNodeToRange } from "./util.ts";
+import { escapeIdentifierText, getStart, syntaxNodeToRange } from "./util.ts";
 
 // TODO: Rewrite pattern matching + completion
 // Currently, we use this hack with "inclusiveEnd"
@@ -37,7 +37,14 @@ export function getCompletions(
 
 	const parent = node.parent;
 	if (parent?.kind === syntaxKind.Assignment && (parent as Assignment).leftId === node) {
-		return getAttributeCompletions(doc, sourceFile, position, node);
+		// The range of the node includes the whitespace before it
+		const isInsideOfName = offset > getStart(sourceFile, node);
+		return getAttributeCompletions(
+			doc,
+			sourceFile,
+			position,
+			isInsideOfName ? node : undefined,
+		);
 	}
 
 	const prevOffsetNodeParent = prevOffsetNode?.parent;
