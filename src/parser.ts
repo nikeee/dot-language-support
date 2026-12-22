@@ -378,7 +378,15 @@ export class Parser {
 		console.assert(this.#isIdentifier());
 
 		this.#nextToken();
-		return this.#token() === syntaxKind.EqualsToken;
+		switch (this.#token()) {
+			case syntaxKind.EqualsToken:
+			// The value is missing. This happens while typing the name of an attribute.
+			case syntaxKind.CloseBracketToken:
+			case syntaxKind.CommaToken:
+				return true;
+			default:
+				return false;
+		}
 	}
 
 	#parseIdEqualsIdStatement(): IdEqualsIdStatement {

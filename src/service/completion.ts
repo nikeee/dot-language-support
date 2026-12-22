@@ -1,18 +1,19 @@
 import * as lst from "vscode-languageserver-types";
 
 import { findNodeAtOffset, getIdentifierText, isEdgeStatement } from "../checker.ts";
-import { type DocumentLike, isIdentifierNode } from "../index.ts";
+import { type DocumentLike, isIdentifierNode, skipTrivia } from "../index.ts";
 import {
 	type Assignment,
 	type AttributeContainer,
 	type IdEqualsIdStatement,
 	type SourceFile,
 	type SymbolTable,
+	type SyntaxNode,
 	syntaxKind,
 	syntaxNodeFlags,
 } from "../types.ts";
 import * as languageFacts from "./languageFacts.ts";
-import { escapeIdentifierText } from "./util.ts";
+import { escapeIdentifierText, syntaxNodeToRange } from "./util.ts";
 
 // TODO: Rewrite pattern matching + completion
 // Currently, we use this hack with "inclusiveEnd"
@@ -35,6 +36,10 @@ export function getCompletions(
 	const prevOffsetNode = findNodeAtOffset(g, offset - 1, true);
 
 	const parent = node.parent;
+	if (parent?.kind === syntaxKind.Assignment && (parent as Assignment).leftId === node) {
+		return getAttributeCompletions(doc, sourceFile, position, node);
+	}
+
 	const prevOffsetNodeParent = prevOffsetNode?.parent;
 
 	if (
@@ -72,7 +77,7 @@ export function getCompletions(
 			parent?.kind === syntaxKind.Assignment &&
 			offset >= node.end) // The range of the separator includes the whitespace before it
 	) {
-		return getAttributeCompletions(position);
+		return getAttributeCompletions(doc, sourceFile, position);
 	}
 
 	const prevNode = findNodeAtOffset(g, node.pos - 1, true);
@@ -148,12 +153,23 @@ function getColorCompletions(): lst.CompletionItem[] {
 	}));
 }
 
-function getAttributeCompletions(posistion: lst.Position): lst.CompletionItem[] {
+/**
+ * @param partialAttribute The attribute name at the position, which will be replaced
+ */
+function getAttributeCompletions(
+	doc: DocumentLike,
+	sourceFile: SourceFile,
+	position: lst.Position,
+	partialAttribute?: SyntaxNode,
+): lst.CompletionItem[] {
 	const kind = lst.CompletionItemKind.Property;
-	const range = {
-		start: posistion,
-		end: posistion,
-	};
+	const range = partialAttribute
+		? syntaxNodeToRange(doc, sourceFile, partialAttribute)
+		: { start: position, end: position };
+
+	const { content } = sourceFile;
+	const hasEqualsSign =
+		partialAttribute && content.charAt(skipTrivia(content, partialAttribute.end)) === "=";
 
 	return languageFacts.attributes.map(label => ({
 		kind,
@@ -161,7 +177,7 @@ function getAttributeCompletions(posistion: lst.Position): lst.CompletionItem[] 
 		documentation: languageFacts.attributeDescriptions[label.toLowerCase()],
 		textEdit: {
 			range,
-			newText: `${escapeIdentifierText(label)}=`,
+			newText: escapeIdentifierText(label) + (hasEqualsSign ? "" : "="),
 		},
 	}));
 }
