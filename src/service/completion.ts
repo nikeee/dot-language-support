@@ -68,7 +68,8 @@ export function getCompletions(
 
 	if (
 		node.kind === syntaxKind.AttributeContainer ||
-		(node.kind === syntaxKind.CommaToken && parent?.kind === syntaxKind.Assignment)
+		((node.kind === syntaxKind.CommaToken || node.kind === syntaxKind.SemicolonToken) &&
+			parent?.kind === syntaxKind.Assignment)
 	) {
 		return getAttributeCompletions(position);
 	}

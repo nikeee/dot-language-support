@@ -177,4 +177,12 @@ void describe("Attribute completion", () => {
 		expect(labels).not.toContain("node_name_a");
 		expect(labels).not.toContain("node_name_b");
 	});
+
+	void test("should provide completion for attributes (after a semicolon)", () => {
+		const content = "graph { a [color=red;] }";
+		const [doc, sf] = ensureDocAndSourceFile(content);
+		const offset = invokeIndex(content)(";");
+		const labels = getCompletions(doc, sf, doc.positionAt(offset)).map(getLabel);
+		expect(labels).toEqual(attributes);
+	});
 });
