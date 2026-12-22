@@ -232,11 +232,33 @@ export class DefaultScanner implements Scanner {
 				case characterCodes._7:
 				case characterCodes._8:
 				case characterCodes._9:
-				case characterCodes.dot:
 					this.tokenValue = this.#scanNumber();
 					return (this.token = syntaxKind.NumericIdentifier);
+				case characterCodes.dot:
+					if (isDigit(this.text.charCodeAt(this.pos + 1))) {
+						this.tokenValue = this.#scanNumber();
+						return (this.token = syntaxKind.NumericIdentifier);
+					}
+					this.#error(
+						'Unexpected ".". Numbers must contain at least one digit.',
+						scanError.ExpectationFailed,
+					);
+					this.pos++;
+					break;
 				case characterCodes.minus: {
 					const nextChar = this.text.charCodeAt(this.pos + 1);
+
+					if (
+						nextChar === characterCodes.dot &&
+						!isDigit(this.text.charCodeAt(this.pos + 2))
+					) {
+						this.#error(
+							'Unexpected "-.". Numbers must contain at least one digit.',
+							scanError.ExpectationFailed,
+						);
+						this.pos += 2;
+						break;
+					}
 
 					switch (nextChar) {
 						case characterCodes.minus: // --
@@ -668,6 +690,10 @@ export function isIdentifierStart(ch: number): boolean {
 		ch === characterCodes.doubleQuote ||
 		ch === characterCodes.lessThan
 	);
+}
+
+function isDigit(ch: number): boolean {
+	return ch >= characterCodes._0 && ch <= characterCodes._9;
 }
 
 function isIdentifierPart(ch: number): boolean {

@@ -95,4 +95,15 @@ void describe("Error Recovery", () => {
 			expect(sf.diagnostics).toMatchObject([{ start: 8, end: content.length }]);
 		}
 	});
+
+	void test("a dot without digits is not a number", () => {
+		for (const id of [".", "-."]) {
+			const [, sf] = ensureDocAndSourceFile(`graph { ${id} }`);
+			expect(sf.diagnostics.length).toBeGreaterThan(0);
+			expect(ensureGraph(sf).statements).toHaveLength(0);
+		}
+		const [, sf] = ensureDocAndSourceFile("graph { .5 -.5 5. -5. }");
+		expect(sf.diagnostics).toEqual([]);
+		expect([...sf.symbols!.keys()]).toEqual([".5", "-.5", "5.", "-5."]);
+	});
 });
