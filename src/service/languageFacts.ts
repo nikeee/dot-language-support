@@ -30,6 +30,7 @@ export const shapes = Object.freeze([
 	"Msquare",
 	"Mcircle",
 	"record",
+	"Mrecord",
 	"rect",
 	"rectangle",
 	"square",
@@ -62,6 +63,7 @@ export const shapes = Object.freeze([
 	"rarrow",
 	"larrow",
 	"lpromoter",
+	"epsf",
 ]);
 
 const edgeAttributes = Object.freeze([
