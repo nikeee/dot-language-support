@@ -106,4 +106,17 @@ void describe("Error Recovery", () => {
 		expect(sf.diagnostics).toEqual([]);
 		expect([...sf.symbols!.keys()]).toEqual([".5", "-.5", "5.", "-5."]);
 	});
+
+	void test("reports unterminated comments at their start", () => {
+		for (const content of ["graph { a /* foo }", "graph { a } /* foo", "/* foo *", "/*/"]) {
+			const [, sf] = ensureDocAndSourceFile(content);
+			const start = content.indexOf("/*");
+			expect(sf.diagnostics[0]).toMatchObject({
+				message: "Unterminated comment",
+				start,
+				end: start + 2,
+			});
+		}
+		expect(ensureDocAndSourceFile("graph { a /* foo */ }")[1].diagnostics).toEqual([]);
+	});
 });

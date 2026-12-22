@@ -412,6 +412,16 @@ export class DefaultScanner implements Scanner {
 		const commentEnd = this.pos;
 		if (this.#isAtMultiLineCommentEnd(this.pos)) {
 			this.pos += 2;
+		} else {
+			this.tokenFlags |= tokenFlags.Unterminated;
+			this.isUnterminated = true;
+			this.#error(
+				"Unterminated comment",
+				scanError.Unterminated,
+				diagnosticCategory.Error,
+				start - 2,
+				2,
+			);
 		}
 
 		return skip ? undefined : this.text.substring(start, commentEnd);
