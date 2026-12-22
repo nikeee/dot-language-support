@@ -177,4 +177,11 @@ void describe("Consolidate graph command execution", () => {
 			"digraph { a -> { b c }; // x\n a -> d }",
 		);
 	});
+
+	void test("creates valid documents", () => {
+		// The brackets of the second statement would be left over
+		expect(consolidate("digraph { a -> b; a -> c [] }")).toBeUndefined();
+		// The removed terminator separates x and d
+		expect(consolidate("digraph { a -> b x a -> c;d }")).toBe("digraph { a -> { b c } x d }");
+	});
 });

@@ -11,7 +11,7 @@ import type {
 } from "../../index.ts";
 import { commandIds } from "../codeAction.ts";
 import { getStart } from "../util.ts";
-import type { ExecutableCommand } from "./common.ts";
+import { type ExecutableCommand, getSemicolonReplacement } from "./common.ts";
 
 export interface ConsolidateDescendantsCommand extends lst.Command {
 	command: typeof commandIds.ConsolidateDescendants;
@@ -86,10 +86,11 @@ export function execute(
 		}); // Remove item itself
 
 		if (descendant.terminator !== undefined) {
+			const terminatorStart = getStart(sourceFile, descendant.terminator);
 			edits.push({
-				newText: "",
+				newText: getSemicolonReplacement(sourceFile.content, terminatorStart),
 				range: {
-					start: doc.positionAt(getStart(sourceFile, descendant.terminator)),
+					start: doc.positionAt(terminatorStart),
 					end: doc.positionAt(descendant.terminator.end),
 				},
 			}); // Remove terminator of node id

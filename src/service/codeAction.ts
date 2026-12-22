@@ -169,9 +169,8 @@ function getGeneralRefactorings(
 								if (
 									isEdgeStatement(statement) &&
 									statement.rhs.length === 1 &&
-									!edgeStatementHasAttributes(
-										statement,
-									) /* We only support edge statements that have no attributes */
+									statement.attributes.length ===
+										0 /* We only support edge statements that have no attributes */
 								) {
 									const statementSource = statement.source;
 									if (
