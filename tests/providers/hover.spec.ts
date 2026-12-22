@@ -289,4 +289,13 @@ void describe("Hover Handling", () => {
 		expect(hoverContents(content, "--")).toBe("(edge) <b> -- c");
 		expect(hoverContents(content, "c [")).toBe("(node) c: <x>");
 	});
+
+	void test("does not show inherited object properties as description", () => {
+		expect(hoverContents("graph { a [constructor=x] }", "constructor")).toBe(
+			"(assignment) `constructor` = `x`",
+		);
+		expect(hoverContents("graph { constructor=x }", "constructor")).toBe(
+			"(graph property) `constructor` = `x`",
+		);
+	});
 });

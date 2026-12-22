@@ -28,6 +28,11 @@ function getDisplayText(id: Identifier): string {
 	return id.kind === syntaxKind.HtmlIdentifier ? `<${text}>` : text;
 }
 
+function getAttributeDescription(attribute: string): string | undefined {
+	const name = attribute.toLowerCase();
+	return Object.hasOwn(attributeDescriptions, name) ? attributeDescriptions[name] : undefined;
+}
+
 interface HoverResult {
 	contents: string;
 	range?: { pos: number; end: number };
@@ -89,7 +94,7 @@ function getHoverContents(sf: SourceFile, n: SyntaxNode): HoverResult | undefine
 					const assignment = parent as Assignment;
 					const left = getDisplayText(assignment.leftId);
 					const right = getDisplayText(assignment.rightId);
-					const desc = attributeDescriptions[left.toLowerCase()];
+					const desc = getAttributeDescription(left);
 					const base = `(assignment) \`${left}\` = \`${right}\``;
 					return {
 						contents: desc ? `${base}\n\n${desc}` : base,
@@ -119,7 +124,7 @@ function getHoverContents(sf: SourceFile, n: SyntaxNode): HoverResult | undefine
 					const idEqId = parent as IdEqualsIdStatement;
 					const left = getDisplayText(idEqId.leftId);
 					const right = getDisplayText(idEqId.rightId);
-					const desc = attributeDescriptions[left.toLowerCase()];
+					const desc = getAttributeDescription(left);
 					const base = `(graph property) \`${left}\` = \`${right}\``;
 					return {
 						contents: desc ? `${base}\n\n${desc}` : base,
