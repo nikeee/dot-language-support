@@ -21,6 +21,7 @@ import {
 	forEachChild,
 	type Graph,
 	isIdentifierNode,
+	type NodeId,
 	type ParseErrorCode,
 	type ScanErrorCode,
 	type SourceFile,
@@ -174,7 +175,9 @@ function getGeneralRefactorings(
 									const statementSource = statement.source;
 									if (
 										isNodeId(statementSource) &&
-										statementSource.id.symbol === source.id.symbol
+										statementSource.id.symbol === source.id.symbol &&
+										getPortText(file, statementSource) ===
+											getPortText(file, source)
 									) {
 										candidates.push(statement);
 									}
@@ -343,6 +346,10 @@ export function executeCommand(
 ): CommandApplication | undefined {
 	const handler = commandHandlers[cmd.command];
 	return handler === undefined ? undefined : handler(doc, sourceFile, cmd);
+}
+
+function getPortText(file: SourceFile, { port }: NodeId): string | undefined {
+	return port ? file.content.substring(getStart(file, port), port.end) : undefined;
 }
 
 function subtreeContainsErrors(node: SyntaxNode): boolean {

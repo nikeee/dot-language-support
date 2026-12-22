@@ -145,4 +145,28 @@ void describe("Consolidate graph command execution", () => {
 		expect(firstAction.arguments).toHaveLength(2);
 		expect(firstAction.title).toBeDefined();
 	});
+
+	/** Applies the action offered for the first "a" and returns the new document */
+	function consolidate(content: string): string | undefined {
+		const [doc, sf] = ensureDocAndSourceFile(content);
+		const position = doc.positionAt(content.indexOf(" a") + 1);
+		const actions = getCodeActions(doc, sf, { start: position, end: position });
+		const command = actions?.find(a => a.command === commandIds.ConsolidateDescendants);
+		if (!command) return undefined;
+		const execution = ConsolidateDescendantsCommand.execute(
+			doc,
+			sf,
+			command as ExecutableCommand<unknown[]>,
+		);
+		return TextDocument.applyEdits(doc, execution!.edit.changes![doc.uri]);
+	}
+
+	void test("only consolidates edges that use the same port", () => {
+		expect(consolidate("digraph { a:p -> b; a:q -> c }")).toBeUndefined();
+		expect(consolidate("digraph { a -> b; a:q -> c }")).toBeUndefined();
+		expect(consolidate("digraph { a:p:n -> b; a:p:s -> c }")).toBeUndefined();
+		expect(consolidate("digraph { a:p -> b; a:q -> c; a:p -> d }")).toBe(
+			"digraph { a:p -> { b d }; a:q -> c; }",
+		);
+	});
 });
