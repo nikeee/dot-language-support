@@ -185,4 +185,19 @@ void describe("Attribute completion", () => {
 		const labels = getCompletions(doc, sf, doc.positionAt(offset)).map(getLabel);
 		expect(labels).toEqual(attributes);
 	});
+
+	void test("knows all documented attributes", () => {
+		for (const attribute of [
+			"TBbalance",
+			"beautify",
+			"class",
+			"cluster",
+			"linelength",
+			"oneblock",
+			"radius",
+			"rank",
+		]) {
+			expect(attributes).toContain(attribute);
+		}
+	});
 });

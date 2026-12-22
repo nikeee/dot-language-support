@@ -67,6 +67,8 @@ export const shapes = Object.freeze([
 ]);
 
 const edgeAttributes = Object.freeze([
+	"class",
+	"radius",
 	"URL",
 	"arrowhead",
 	"arrowsize",
@@ -135,6 +137,7 @@ const edgeAttributes = Object.freeze([
 ]);
 
 const nodeAttributes = Object.freeze([
+	"class",
 	"URL",
 	"area",
 	"color",
@@ -186,6 +189,11 @@ const nodeAttributes = Object.freeze([
 ]);
 
 const graphAttributes = Object.freeze([
+	"TBbalance",
+	"beautify",
+	"class",
+	"linelength",
+	"oneblock",
 	"Damping",
 	"K",
 	"URL",
@@ -287,6 +295,8 @@ const graphAttributes = Object.freeze([
 ]);
 
 const clusterAttributes = Object.freeze([
+	"class",
+	"cluster",
 	"K",
 	"URL",
 	"area",
@@ -318,8 +328,16 @@ const clusterAttributes = Object.freeze([
 	"tooltip",
 ]);
 
+const subgraphAttributes = Object.freeze(["cluster", "rank"]);
+
 export const attributes = Array.from(
-	new Set([...nodeAttributes, ...edgeAttributes, ...graphAttributes, ...clusterAttributes]),
+	new Set([
+		...nodeAttributes,
+		...edgeAttributes,
+		...graphAttributes,
+		...clusterAttributes,
+		...subgraphAttributes,
+	]),
 ).sort();
 
 // Descriptions taken from:

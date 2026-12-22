@@ -2,6 +2,7 @@ import { describe, test } from "node:test";
 import { expect } from "expect";
 
 import { ensureDocAndSourceFile, getRequestOffset, getLabel } from "../testUtils.ts";
+import { attributes } from "../../src/service/languageFacts.ts";
 import { getCompletions } from "../../src/service/completion.ts";
 
 void describe("Node completion", () => {
@@ -169,7 +170,7 @@ void describe("Node completion", () => {
 
 		const completions = getCompletions(doc, sf, doc.positionAt(requestOffset));
 
-		expect(completions).toHaveLength(170); // attributes, not nodes
+		expect(completions).toHaveLength(attributes.length); // attributes, not nodes
 	});
 
 	void test("should provide completion for nodes (trailing space; between nodes, issue #17 5)", () => {
