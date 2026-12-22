@@ -170,4 +170,14 @@ void describe("Shape completion", () => {
 		const labels = completions.map(getLabel);
 		expect(labels).toEqual(shapes);
 	});
+
+	void test("should provide completion for shapes (space before the separator)", () => {
+		for (const separator of [";", ",", ";x=y", ",x=y"]) {
+			const content = `graph { a [shape= ${separator}] }`;
+			const [doc, sf] = ensureDocAndSourceFile(content);
+			const offset = content.indexOf("= ") + 2;
+			const completions = getCompletions(doc, sf, doc.positionAt(offset));
+			expect(completions.map(c => c.label)).toContain("box");
+		}
+	});
 });

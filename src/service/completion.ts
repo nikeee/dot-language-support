@@ -69,7 +69,8 @@ export function getCompletions(
 	if (
 		node.kind === syntaxKind.AttributeContainer ||
 		((node.kind === syntaxKind.CommaToken || node.kind === syntaxKind.SemicolonToken) &&
-			parent?.kind === syntaxKind.Assignment)
+			parent?.kind === syntaxKind.Assignment &&
+			offset >= node.end) // The range of the separator includes the whitespace before it
 	) {
 		return getAttributeCompletions(position);
 	}
