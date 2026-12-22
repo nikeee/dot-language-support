@@ -112,7 +112,7 @@ function forEachAssignmentTransitive(root: SyntaxNode, cb: (assignment: Assignme
 			return;
 		}
 
-		forEachChild(child, c => forEachAssignmentTransitive(c, cb));
+		forEachAssignmentTransitive(child, cb);
 	});
 }
 

@@ -13,4 +13,15 @@ void describe("Shape validation", () => {
 			expect(getDiagnostics(`graph { a [shape=${shape}] }`)).toEqual([]);
 		});
 	}
+
+	for (const content of [
+		"digraph { a -> { b [shape=foo] } }",
+		"digraph { { b [shape=foo] } -> a }",
+		"digraph { a -> { b -> { c [shape=foo] } } }",
+		"digraph { { { a [shape=foo] } } }",
+	]) {
+		void test(`reports the unknown shape in ${content}`, () => {
+			expect(getDiagnostics(content).map(d => d.message)).toEqual(['Unknown shape "foo".']);
+		});
+	}
 });
