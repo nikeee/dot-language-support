@@ -39,12 +39,10 @@ export function getColorRepresentations(
 ): ColorPresentation[] | undefined {
 	if (!color || !range) return undefined;
 
-	const colorString = getColorStringFromColor(color);
-	return [
-		{
-			label: isInsideOfString(doc, sourceFile, range) ? colorString : `"${colorString}"`,
-		},
-	];
+	// The label is displayed in the color picker, the quotes are only relevant for the document
+	const label = getColorStringFromColor(color);
+	const newText = isInsideOfString(doc, sourceFile, range) ? label : `"${label}"`;
+	return [{ label, textEdit: { range, newText } }];
 }
 
 /** Entries of a color list are only a part of a string (or HTML string), so they must not be quoted again. */

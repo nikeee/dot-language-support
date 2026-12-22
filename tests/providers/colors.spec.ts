@@ -1,5 +1,6 @@
 import { describe, test } from "node:test";
 import { expect } from "expect";
+import { TextDocument } from "vscode-languageserver-textdocument";
 
 import { ensureDocAndSourceFile } from "../testUtils.ts";
 import { getColorRepresentations, getDocumentColors } from "../../src/service/colorProvider.ts";
@@ -171,6 +172,7 @@ void describe("Reference Finding", () => {
 	});
 
 	void describe("color representations", () => {
+		/** Picks a color for `needle` and returns the label and the new document */
 		function represent(content: string, needle: string, alpha = 1) {
 			const [doc, sf] = ensureDocAndSourceFile(content);
 			const start = content.indexOf(needle);
@@ -179,31 +181,44 @@ void describe("Reference Finding", () => {
 				end: doc.positionAt(start + needle.length),
 			};
 			const color = { red: 0.999, green: 0.5, blue: 0, alpha };
-			return getColorRepresentations(doc, sf, color, range);
+			const [{ label, textEdit }] = getColorRepresentations(doc, sf, color, range)!;
+			return [label, textEdit && TextDocument.applyEdits(doc, [textEdit])];
 		}
 
-		void test("rounds components", () => {
-			expect(represent("graph { a [color=red] }", "red")).toEqual([{ label: '"#ff8000"' }]);
+		void test("rounds components and adds quotes only to the document", () => {
+			expect(represent("graph { a [color=red] }", "red")).toEqual([
+				"#ff8000",
+				'graph { a [color="#ff8000"] }',
+			]);
 		});
 
 		void test("keeps the alpha component", () => {
 			expect(represent("graph { a [color=red] }", "red", 0.5)).toEqual([
-				{ label: '"#ff800080"' },
+				"#ff800080",
+				'graph { a [color="#ff800080"] }',
 			]);
 		});
 
 		void test("replaces a whole quoted string including its quotes", () => {
 			expect(represent('graph { a [color="red"] }', '"red"')).toEqual([
-				{ label: '"#ff8000"' },
+				"#ff8000",
+				'graph { a [color="#ff8000"] }',
 			]);
 		});
 
 		void test("does not add quotes inside of a color list", () => {
 			const content = 'graph { a [color="red:blue"] }';
-			expect(represent(content, "red")).toEqual([{ label: "#ff8000" }]);
-			expect(represent(content, "blue")).toEqual([{ label: "#ff8000" }]);
+			expect(represent(content, "red")).toEqual([
+				"#ff8000",
+				'graph { a [color="#ff8000:blue"] }',
+			]);
+			expect(represent(content, "blue")).toEqual([
+				"#ff8000",
+				'graph { a [color="red:#ff8000"] }',
+			]);
 			expect(represent("graph { a [color=<red:blue>] }", "red")).toEqual([
-				{ label: "#ff8000" },
+				"#ff8000",
+				"graph { a [color=<#ff8000:blue>] }",
 			]);
 		});
 	});
