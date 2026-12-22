@@ -379,6 +379,16 @@ export function getDocsUrl(attribute: string) {
 }
 */
 
+/** Attributes whose value is a color or a list of colors. Lower cased. */
+export const colorAttributes: ReadonlySet<string> = new Set([
+	"color",
+	"fillcolor",
+	"bgcolor",
+	"fontcolor",
+	"pencolor",
+	"labelfontcolor",
+]);
+
 /**
  * We only support the X11 color scheme
  */

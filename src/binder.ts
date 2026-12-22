@@ -1,5 +1,6 @@
 import { getIdentifierText, nodeContainsErrors } from "./checker.ts";
 import { isIdentifierNode } from "./parser.ts";
+import { colorAttributes } from "./service/languageFacts.ts";
 import {
 	type Assignment,
 	type AttributeContainer,
@@ -28,16 +29,6 @@ import {
 	syntaxKind,
 	type TypeSymbol,
 } from "./types.ts";
-
-/** Attributes whose value is a color or a list of colors. Lower cased. */
-const colorAttributes = new Set([
-	"color",
-	"fillcolor",
-	"bgcolor",
-	"fontcolor",
-	"pencolor",
-	"labelfontcolor",
-]);
 
 /**
  * Colors of a single element (or of the defaults for elements). The order of "colorscheme" and the

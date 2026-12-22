@@ -116,11 +116,12 @@ function getAssignmentCompletion(
 	const property = getIdentifierText(assignment.leftId);
 	if (!property) return [];
 
-	switch (property.toLowerCase()) {
+	const attribute = property.toLowerCase();
+	if (languageFacts.colorAttributes.has(attribute)) return getColorCompletions();
+
+	switch (attribute) {
 		case "shape":
 			return getShapeCompletions();
-		case "color":
-			return getColorCompletions();
 		default:
 			return [];
 	}

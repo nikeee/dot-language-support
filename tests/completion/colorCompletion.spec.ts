@@ -131,4 +131,15 @@ void describe("Color completion", () => {
 		const labels = completions.map(getLabel);
 		expect(labels).toEqual(allColors);
 	});
+
+	for (const attribute of ["fillcolor", "bgcolor", "fontcolor", "pencolor", "labelfontcolor"]) {
+		void test(`should provide completion for the attribute ${attribute}`, () => {
+			for (const content of [`graph { a [${attribute}=] }`, `graph { ${attribute}= }`]) {
+				const [doc, sf] = ensureDocAndSourceFile(content);
+				const offset = content.indexOf("=") + 1;
+				const labels = getCompletions(doc, sf, doc.positionAt(offset)).map(getLabel);
+				expect(labels).toEqual(allColors);
+			}
+		});
+	}
 });
