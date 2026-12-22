@@ -111,10 +111,21 @@ void describe("Prepare rename", () => {
 	}
 
 	void test("confirming the placeholder does not change the name", () => {
-		for (const id of ['"\\"a\\""', '"<a>"', '"node"', '"a b"', "<a>", "a", '"a\\\\"']) {
+		for (const id of [
+			'"\\"a\\""',
+			'"<a>"',
+			'"node"',
+			'"a b"',
+			"<a>",
+			"a",
+			'"a\\\\"',
+			'"<a" + ">"',
+		]) {
 			const content = `graph { ${id} }`;
 			const placeholder = prepare(`graph { |${id} }`)![1];
-			expect(rename(`graph { |${id} }`, placeholder)).toBe(content);
+			// Concatenations are joined, but it is still the same node
+			const expected = content.replace('" + "', "");
+			expect(rename(`graph { |${id} }`, placeholder)).toBe(expected);
 		}
 	});
 });

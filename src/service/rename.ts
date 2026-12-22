@@ -73,11 +73,10 @@ export function prepareRename(
 	const range = syntaxNodeToRange(doc, sourceFile, node);
 	const name = getIdentifierText(node);
 
+	if (node.kind === syntaxKind.HtmlIdentifier) return { range, placeholder: `<${name}>` };
+
 	// `renameSymbol` would take a name that looks like a quoted or HTML ID literally
-	const useSource = node.kind === syntaxKind.HtmlIdentifier || isQuotedOrHtml(name);
-	const placeholder = useSource
-		? sourceFile.content.substring(getStart(sourceFile, node), node.end)
-		: name;
+	const placeholder = isQuotedOrHtml(name) ? escapeIdentifierText(name) : name;
 	return { range, placeholder };
 }
 
