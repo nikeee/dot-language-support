@@ -67,6 +67,12 @@ void describe("Rename", () => {
 		expect(rename("graph { |<a -- b; c }", "x")).toBeUndefined();
 	});
 
+	void test("renames terminated identifiers at the end of an incomplete document", () => {
+		expect(rename('graph { a -- |"b"', "x")).toBe("graph { a -- x");
+		expect(rename("graph { a -- |<b>", "x")).toBe("graph { a -- x");
+		expect(rename('graph { |"a" + "b', "x")).toBeUndefined();
+	});
+
 	void test("graph, nodes and ports are independent of each other", () => {
 		expect(rename("digraph |a { a -> b:a }", "x")).toBe("digraph x { a -> b:a }");
 		expect(rename("digraph a { |a -> b:a }", "x")).toBe("digraph a { x -> b:a }");

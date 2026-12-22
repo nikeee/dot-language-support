@@ -116,12 +116,13 @@ function isRenameableNode(node: SyntaxNode): boolean {
 
 /**
  * Unterminated strings extend to the end of the document, so renaming them would replace everything
- * that follows. In a complete document, the last token is always a closing brace.
+ * that follows.
  */
 function isUnterminated(sourceFile: SourceFile, node: SyntaxNode): boolean {
-	return (
-		(node.kind === syntaxKind.QuotedTextIdentifier ||
-			node.kind === syntaxKind.HtmlIdentifier) &&
-		node.end === sourceFile.content.length
-	);
+	const scanner = new DefaultScanner();
+	scanner.setText(sourceFile.content, node.pos, node.end - node.pos);
+	while (scanner.scan() !== syntaxKind.EndOfFileToken) {
+		if (scanner.isUnterminated) return true;
+	}
+	return false;
 }
