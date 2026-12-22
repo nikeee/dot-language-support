@@ -61,6 +61,9 @@ void describe("Semantic tokens", () => {
 		['graph { "a" /* x */ + /* + */ "b" }', ['variable:"a"', 'variable:"b"']],
 		// Tokens must not span multiple lines
 		['graph { "a\nb\r\n\r\nc" d }', ['variable:"a', "variable:b", 'variable:c"', "variable:d"]],
+		// Invalid characters do not belong to the identifier that follows
+		["graph { a; @ // note\n b }", ["variable:a", "variable:b"]],
+		['graph { "a" + @ "b" }', ['variable:"a"', 'variable:"b"']],
 		// Incomplete documents
 		["digraph { a -> ; b [color=] }", ["variable:a", "variable:b", "property:color"]],
 		['graph { "a" + }', ['variable:"a"']],

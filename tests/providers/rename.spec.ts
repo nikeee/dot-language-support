@@ -73,6 +73,11 @@ void describe("Rename", () => {
 		expect(rename('graph { |"a" + "b', "x")).toBeUndefined();
 	});
 
+	void test("does not remove invalid characters and comments in front of the identifier", () => {
+		expect(rename("graph { @ /* note */ |a }", "x")).toBe("graph { @ /* note */ x }");
+		expect(rename('graph { b -|"a" }', "x")).toBe("graph { b -x }");
+	});
+
 	void test("graph, nodes and ports are independent of each other", () => {
 		expect(rename("digraph |a { a -> b:a }", "x")).toBe("digraph x { a -> b:a }");
 		expect(rename("digraph a { |a -> b:a }", "x")).toBe("digraph a { x -> b:a }");

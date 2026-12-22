@@ -6,7 +6,6 @@ import {
 
 import type { DocumentLike } from "../index.ts";
 import { isIdentifierNode } from "../parser.ts";
-import { skipTrivia } from "../scanner.ts";
 import {
 	type Assignment,
 	type IdEqualsIdStatement,
@@ -16,7 +15,7 @@ import {
 	syntaxKind,
 } from "../types.ts";
 import { forEachChild } from "../visitor.ts";
-import { getStart } from "./util.ts";
+import { getStart, getTokenStart } from "./util.ts";
 
 const tokenTypes: SemanticTokenTypes[] = [
 	SemanticTokenTypes.class, // graph
@@ -82,7 +81,7 @@ function collectTokens(sf: SourceFile, node: SyntaxNode, tokens: Token[]): void 
 		for (const part of parts) {
 			let start = getStart(sf, part);
 			// The "+" of a concatenation is part of the string that follows
-			if (sf.content.charAt(start) === "+") start = skipTrivia(sf.content, start + 1);
+			if (sf.content.charAt(start) === "+") start = getTokenStart(sf.content, start + 1);
 			if (start < part.end) tokens.push({ start, end: part.end, type });
 		}
 	});

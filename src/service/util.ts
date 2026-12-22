@@ -1,7 +1,7 @@
 import type { Range } from "vscode-languageserver-types";
 
 import type { DocumentLike } from "../index.ts";
-import { skipTrivia } from "../scanner.ts";
+import { DefaultScanner, skipTrivia } from "../scanner.ts";
 import { type SourceFile, type SyntaxNode, syntaxKind } from "../types.ts";
 
 export function posRangeToRange(
@@ -26,7 +26,15 @@ function getTokenPosOfNode(sourceFile: SourceFile, node: SyntaxNode): number {
 	// Skipping trivia would lead us to the next token.
 	if (nodeIsMissing(node)) return node.pos;
 
-	return skipTrivia(sourceFile.content, node.pos);
+	return getTokenStart(sourceFile.content, node.pos);
+}
+
+/** In contrast to `skipTrivia`, this also skips invalid characters, like the parser does. */
+export function getTokenStart(content: string, pos: number): number {
+	const scanner = new DefaultScanner();
+	scanner.setText(content, pos);
+	scanner.scan();
+	return scanner.tokenPos;
 }
 function nodeIsMissing(node: SyntaxNode) {
 	return node === undefined
