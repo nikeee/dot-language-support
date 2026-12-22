@@ -124,4 +124,11 @@ void describe("Remove semicolon command execution", () => {
 		expect(removeSemicolons("graph{1;.5}")).toBe("graph{1 .5}");
 		expect(removeSemicolons("graph{a ;b; c}")).toBe("graph{a b c}");
 	});
+
+	void test("non-ASCII whitespace is part of identifiers and does not separate them", () => {
+		const [doc, sf] = ensureDocAndSourceFile("graph{a\u00a0;b}");
+		const command = { command: commandIds.RemoveSemicolons, arguments: undefined };
+		const edit = RemoveSemicolons.execute(doc, sf, command)!.edit;
+		expect(TextDocument.applyEdits(doc, edit.changes![doc.uri])).toBe("graph{a\u00a0 b}");
+	});
 });

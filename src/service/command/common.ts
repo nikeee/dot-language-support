@@ -9,7 +9,7 @@ export function createChangeToEdit(start: Position, end: Position, changeTo: str
 
 /** Whether tokens next to the character cannot be merged. Pass "" for the end of the document. */
 export function isTokenSeparator(char: string): boolean {
-	return char === "" || /[\s{}]/.test(char);
+	return char === "" || /[ \t\v\f\r\n{}]/.test(char);
 }
 
 export interface Offset {
