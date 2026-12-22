@@ -7,7 +7,7 @@ import { getCodeActions } from "../../src/service/codeAction.ts";
 import { getCompletions } from "../../src/service/completion.ts";
 import { getDocumentSymbols } from "../../src/service/documentSymbol.ts";
 import { findReferences } from "../../src/service/reference.ts";
-import { renameSymbol } from "../../src/service/rename.ts";
+import { prepareRename, renameSymbol } from "../../src/service/rename.ts";
 import { escapeIdentifierText } from "../../src/service/util.ts";
 
 /** Renames the identifier at the "|" and returns the resulting document */
@@ -59,6 +59,52 @@ void describe("Rename", () => {
 	void test("graph, nodes and ports are independent of each other", () => {
 		expect(rename("digraph |a { a -> b:a }", "x")).toBe("digraph x { a -> b:a }");
 		expect(rename("digraph a { |a -> b:a }", "x")).toBe("digraph a { x -> b:a }");
+	});
+});
+
+void describe("Prepare rename", () => {
+	/** Returns the text that will be replaced and the placeholder */
+	function prepare(contentWithCursor: string): [text: string, placeholder: string] | undefined {
+		const offset = contentWithCursor.indexOf("|");
+		const [doc, sf] = ensureDocAndSourceFile(contentWithCursor.replace("|", ""));
+		const res = prepareRename(doc, sf, doc.positionAt(offset));
+		return res && [doc.getText(res.range), res.placeholder];
+	}
+
+	const cases: [content: string, expected: [text: string, placeholder: string] | undefined][] = [
+		["graph { |foo -- b }", ["foo", "foo"]],
+		["graph { f|oo -- b }", ["foo", "foo"]],
+		["graph { foo|--b }", ["foo", "foo"]],
+		['graph { a -- "my| node" }', ['"my node"', "my node"]],
+		['graph { "my node"| }', ['"my node"', "my node"]],
+		["graph { |<<b>x</b>> }", ["<<b>x</b>>", "<<b>x</b>>"]],
+		["graph g| { a }", ["g", "g"]],
+		// The identifier on the right wins
+		['graph { "a"|"b" }', ['"b"', "b"]],
+		// Not renamable
+		["graph { a:p| }", undefined],
+		["graph { a [col|or=red] }", undefined],
+		["graph { a [color=r|ed] }", undefined],
+		["gr|aph { a }", undefined],
+		['graph { "a| }', undefined],
+		// Whitespace and comments belong to the following node
+		["graph { | a }", undefined],
+		["graph { /* | */ a }", undefined],
+		["|", undefined],
+	];
+	for (const [content, expected] of cases) {
+		void test(content, () => {
+			expect(prepare(content)).toEqual(expected);
+			expect(rename(content, "x") !== undefined).toBe(expected !== undefined);
+		});
+	}
+
+	void test("confirming the placeholder does not change the name", () => {
+		for (const id of ['"\\"a\\""', '"<a>"', '"node"', '"a b"', "<a>", "a", '"a\\\\"']) {
+			const content = `graph { ${id} }`;
+			const placeholder = prepare(`graph { |${id} }`)![1];
+			expect(rename(`graph { |${id} }`, placeholder)).toBe(content);
+		}
 	});
 });
 

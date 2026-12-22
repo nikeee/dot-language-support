@@ -1,3 +1,4 @@
+import { isIdentifierNode } from "./parser.ts";
 import { shapes as validShapes } from "./service/languageFacts.ts";
 import { assertNever, getStart } from "./service/util.ts";
 
@@ -82,6 +83,25 @@ export function findNodeAtOffset(
 		return narrowerChild ? narrowerChild : root;
 	}
 	return undefined;
+}
+
+/**
+ * Finds the identifier that the cursor touches. In contrast to `findNodeAtOffset`, this includes
+ * the end of the identifier, but not the whitespace and comments in front of it.
+ */
+export function findIdentifierAtOffset(
+	sourceFile: SourceFile,
+	offset: number,
+): Identifier | undefined {
+	const { graph } = sourceFile;
+	if (!graph) return undefined;
+
+	const node = findNodeAtOffset(graph, offset);
+	if (node && isIdentifierNode(node) && node.end > offset && getStart(sourceFile, node) <= offset)
+		return node;
+
+	const previous = findNodeAtOffset(graph, offset - 1);
+	return previous && isIdentifierNode(previous) && previous.end === offset ? previous : undefined;
 }
 
 export function getAllowedEdgeOperation(graph: Graph) {
