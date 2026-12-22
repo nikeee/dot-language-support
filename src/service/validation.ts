@@ -4,7 +4,10 @@ import { diagnosicSource, formatError } from "../error.ts";
 import type { DocumentLike } from "../index.ts";
 import type { DiagnosticMessage, SourceFile } from "../types.ts";
 
-function convertDiagnostic(document: DocumentLike, source: DiagnosticMessage): lst.Diagnostic {
+export function convertDiagnostic(
+	document: DocumentLike,
+	source: DiagnosticMessage,
+): lst.Diagnostic {
 	return {
 		range: {
 			start: document.positionAt(source.start),

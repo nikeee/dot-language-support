@@ -103,7 +103,7 @@ export interface LanguageService {
 		sourceFile: SourceFile,
 		range: lst.Range,
 		context: lst.CodeActionContext,
-	): lst.Command[] | undefined;
+	): lst.CodeAction[] | undefined;
 	executeCommand(
 		doc: DocumentLike,
 		sourceFile: SourceFile,

@@ -3,9 +3,7 @@ import { expect } from "expect";
 import { TextDocument } from "vscode-languageserver-textdocument";
 
 import { ensureDocAndSourceFile, ensureGraph } from "../testUtils.ts";
-import * as ConsolidateDescendantsCommand from "../../src/service/command/ConsolidateDescendantsCommand.ts";
-import { commandIds, getCodeActions } from "../../src/service/codeAction.ts";
-import type { ExecutableCommand } from "../../src/service/command/common.ts";
+import { getCodeActions } from "../../src/service/codeAction.ts";
 
 void describe("Consolidate graph command execution", () => {
 	void test("should correclty consolidate descendents", () => {
@@ -30,17 +28,7 @@ void describe("Consolidate graph command execution", () => {
 		expect(actions).toHaveLength(1);
 		expect(actions[0]).toBeDefined();
 
-		const command = actions[0] as ExecutableCommand<unknown[]>;
-
-		const execution = ConsolidateDescendantsCommand.execute(doc, sf, command);
-
-		expect(execution).toBeDefined();
-		if (!execution) throw "Just for the type checker";
-
-		expect(execution.edit.changes).toBeDefined();
-		if (!execution.edit.changes) throw "Just for the type checker";
-
-		const edits = execution.edit.changes[doc.uri];
+		const edits = actions[0].edit?.changes?.[doc.uri];
 		expect(edits).toBeDefined();
 		if (!edits) throw "Just for the type checker";
 
@@ -71,17 +59,7 @@ void describe("Consolidate graph command execution", () => {
 		expect(actions).toHaveLength(1);
 		expect(actions[0]).toBeDefined();
 
-		const command = actions[0] as ExecutableCommand<unknown[]>;
-
-		const execution = ConsolidateDescendantsCommand.execute(doc, sf, command);
-
-		expect(execution).toBeDefined();
-		if (!execution) throw "Just for the type checker";
-
-		expect(execution.edit.changes).toBeDefined();
-		if (!execution.edit.changes) throw "Just for the type checker";
-
-		const edits = execution.edit.changes[doc.uri];
+		const edits = actions[0].edit?.changes?.[doc.uri];
 		expect(edits).toBeDefined();
 		if (!edits) throw "Just for the type checker";
 
@@ -112,10 +90,8 @@ void describe("Consolidate graph command execution", () => {
 		expect(firstAction).toBeDefined();
 		if (!firstAction) throw "Just for the type checker";
 
-		expect(firstAction.command).toEqual(commandIds.ConsolidateDescendants);
-		expect(firstAction.arguments).toBeDefined();
-		expect(firstAction.arguments).toHaveLength(2);
-		expect(firstAction.title).toBeDefined();
+		expect(firstAction.title).toBe('Convert edges below from "a" to subgraph');
+		expect(firstAction.edit).toBeDefined();
 	});
 
 	void test("should offer code action (leading assigment statement)", () => {
@@ -140,10 +116,8 @@ void describe("Consolidate graph command execution", () => {
 		expect(firstAction).toBeDefined();
 		if (!firstAction) throw "Just for the type checker";
 
-		expect(firstAction.command).toEqual(commandIds.ConsolidateDescendants);
-		expect(firstAction.arguments).toBeDefined();
-		expect(firstAction.arguments).toHaveLength(2);
-		expect(firstAction.title).toBeDefined();
+		expect(firstAction.title).toBe('Convert edges below from "a" to subgraph');
+		expect(firstAction.edit).toBeDefined();
 	});
 
 	/** Applies the action offered for the first "a" and returns the new document */
@@ -151,14 +125,9 @@ void describe("Consolidate graph command execution", () => {
 		const [doc, sf] = ensureDocAndSourceFile(content);
 		const position = doc.positionAt(content.indexOf(" a") + 1);
 		const actions = getCodeActions(doc, sf, { start: position, end: position });
-		const command = actions?.find(a => a.command === commandIds.ConsolidateDescendants);
-		if (!command) return undefined;
-		const execution = ConsolidateDescendantsCommand.execute(
-			doc,
-			sf,
-			command as ExecutableCommand<unknown[]>,
-		);
-		return TextDocument.applyEdits(doc, execution!.edit.changes![doc.uri]);
+		const action = actions?.find(a => a.title.endsWith("to subgraph"));
+		if (!action) return undefined;
+		return TextDocument.applyEdits(doc, action.edit!.changes![doc.uri]);
 	}
 
 	void test("only consolidates edges that use the same port", () => {

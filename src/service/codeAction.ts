@@ -1,4 +1,5 @@
 import type * as lst from "vscode-languageserver-types";
+import { CodeActionKind } from "vscode-languageserver-types";
 
 import {
 	edgeStatementHasAttributes,
@@ -42,43 +43,57 @@ import {
 } from "./command/common.ts";
 import * as RemoveSemicolonsCommand from "./command/RemoveSemicolons.ts";
 import { assertNever, getStart } from "./util.ts";
+import { convertDiagnostic } from "./validation.ts";
 
 export function getCodeActions(
 	doc: DocumentLike,
 	sourceFile: SourceFile,
 	range: lst.Range,
 	_context?: lst.CodeActionContext,
-): lst.Command[] | undefined {
-	let actions = getActionsFromDiagnostics(doc, sourceFile, range);
-	const general = getGeneralRefactorings(doc, sourceFile, range);
-	if (general) {
-		if (!actions) actions = general;
-		else actions.push.apply(actions, general);
+): lst.CodeAction[] | undefined {
+	const actions = getActionsFromDiagnostics(doc, sourceFile, range);
+
+	for (const command of getGeneralRefactorings(doc, sourceFile, range) ?? []) {
+		const action = createCodeAction(doc, sourceFile, command, CodeActionKind.RefactorRewrite);
+		if (action) actions.push(action);
 	}
 
-	return actions;
+	return actions.length === 0 ? undefined : actions;
+}
+
+/**
+ * Resolves the command to its edit, so clients do not need to know how to execute the command. The
+ * command must not be part of the action, because clients would execute it after applying the edit.
+ */
+function createCodeAction(
+	doc: DocumentLike,
+	file: SourceFile,
+	command: lst.Command,
+	kind: lst.CodeActionKind,
+): lst.CodeAction | undefined {
+	const application = executeCommand(doc, file, command as ExecutableCommand<unknown[]>);
+	return application && { title: command.title, kind, edit: application.edit };
 }
 
 function getActionsFromDiagnostics(
 	doc: DocumentLike,
 	file: SourceFile,
 	range: lst.Range,
-): lst.Command[] | undefined {
-	const ds = file.diagnostics;
-	if (!ds || ds.length === 0) return undefined;
-
+): lst.CodeAction[] {
 	const rangeStartOffset = doc.offsetAt(range.start);
 	const rangeEndOffset = doc.offsetAt(range.end);
 
-	const res: lst.Command[] = [];
-	for (const d of ds) {
-		if (isInRange(rangeStartOffset, rangeEndOffset, d.start, d.end)) {
-			// The code action request was for the error message range
-			const commands = getCommandsForDiagnostic(doc, file, d);
-			if (commands && commands.length > 0) res.push.apply(res, commands);
+	const res: lst.CodeAction[] = [];
+	for (const d of file.diagnostics) {
+		// The code action request has to be for the error message range
+		if (!isInRange(rangeStartOffset, rangeEndOffset, d.start, d.end)) continue;
+
+		for (const command of getCommandsForDiagnostic(doc, file, d) ?? []) {
+			const action = createCodeAction(doc, file, command, CodeActionKind.QuickFix);
+			if (action) res.push({ ...action, diagnostics: [convertDiagnostic(doc, d)] });
 		}
 	}
-	return res.length === 0 ? undefined : res;
+	return res;
 }
 
 function getGeneralRefactorings(

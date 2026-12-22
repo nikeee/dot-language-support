@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import { expect } from "expect";
 
 import { ensureDocAndSourceFile, ensureGraph } from "./testUtils.ts";
-import { commandIds, getCodeActions } from "../src/service/codeAction.ts";
+import { getCodeActions } from "../src/service/codeAction.ts";
 import { getDocumentColors } from "../src/service/colorProvider.ts";
 import { getDocumentSymbols } from "../src/service/documentSymbol.ts";
 import { hover } from "../src/service/hover.ts";
@@ -97,7 +97,7 @@ void describe("Node lists", () => {
 			const [doc, sf] = ensureDocAndSourceFile(content);
 			const position = doc.positionAt(content.indexOf("x"));
 			const actions = getCodeActions(doc, sf, { start: position, end: position }) ?? [];
-			expect(actions.map(a => a.command)).not.toContain(commandIds.ConsolidateDescendants);
+			expect(actions.filter(a => a.title.endsWith("to subgraph"))).toEqual([]);
 		}
 	});
 });

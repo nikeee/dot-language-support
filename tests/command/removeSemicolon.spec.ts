@@ -93,9 +93,8 @@ void describe("Remove semicolon command execution", () => {
 		expect(firstAction).toBeDefined();
 		if (!firstAction) throw "Just for the type checker";
 
-		expect(firstAction.command).toEqual(commandIds.RemoveSemicolons);
-		expect(firstAction.arguments).toBeUndefined();
-		expect(firstAction.title).toBeDefined();
+		expect(firstAction.title).toBe("Remove optional semicolons");
+		expect(firstAction.edit).toBeDefined();
 		/*
 		range.start = doc.positionAt(end);
 		range.end = doc.positionAt(end);
