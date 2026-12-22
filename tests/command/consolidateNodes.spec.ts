@@ -169,4 +169,12 @@ void describe("Consolidate graph command execution", () => {
 			"digraph { a:p -> { b d }; a:q -> c; }",
 		);
 	});
+
+	void test("does not remove comments", () => {
+		expect(consolidate("digraph { a -> b\n// note\na -> c }")).toBeUndefined();
+		expect(consolidate("digraph { a -> b; a /* x */ -> c }")).toBeUndefined();
+		expect(consolidate("digraph { a -> b; a -> c // x\n a -> d }")).toBe(
+			"digraph { a -> { b c }; // x\n a -> d }",
+		);
+	});
 });

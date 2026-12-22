@@ -14,6 +14,7 @@ import {
 	type CheckErrorCode,
 	type CommandApplication,
 	checkError,
+	DefaultScanner,
 	type DiagnosticMessage,
 	type DocumentLike,
 	type EdgeStatement,
@@ -176,6 +177,12 @@ function getGeneralRefactorings(
 									if (
 										isNodeId(statementSource) &&
 										statementSource.id.symbol === source.id.symbol &&
+										// Everything before the target will be removed
+										!containsComment(
+											file,
+											statement.pos,
+											statement.rhs[0].target.pos,
+										) &&
 										getPortText(file, statementSource) ===
 											getPortText(file, source)
 									) {
@@ -350,6 +357,21 @@ export function executeCommand(
 
 function getPortText(file: SourceFile, { port }: NodeId): string | undefined {
 	return port ? file.content.substring(getStart(file, port), port.end) : undefined;
+}
+
+function containsComment(file: SourceFile, pos: number, end: number): boolean {
+	const scanner = new DefaultScanner();
+	scanner.setText(file.content, pos, end - pos);
+	while (true) {
+		switch (scanner.scan(false)) {
+			case syntaxKind.HashCommentTrivia:
+			case syntaxKind.SingleLineCommentTrivia:
+			case syntaxKind.MultiLineCommentTrivia:
+				return true;
+			case syntaxKind.EndOfFileToken:
+				return false;
+		}
+	}
 }
 
 function subtreeContainsErrors(node: SyntaxNode): boolean {
