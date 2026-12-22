@@ -22,6 +22,12 @@ import { getEdgeStr } from "./command/common.ts";
 import { attributeDescriptions } from "./languageFacts.ts";
 import { getStart, posRangeToRange } from "./util.ts";
 
+/** Text of the identifier like it was written, but without quotes and escapes */
+function getDisplayText(id: Identifier): string {
+	const text = getIdentifierText(id);
+	return id.kind === syntaxKind.HtmlIdentifier ? `<${text}>` : text;
+}
+
 interface HoverResult {
 	contents: string;
 	range?: { pos: number; end: number };
@@ -62,7 +68,7 @@ function getAssignedLabel(node: Identifier): string | undefined {
 
 	// If there are multiple assignments, the last one wins
 	const assignment = (label.references?.at(-1) ?? label.firstMention).parent as Assignment;
-	return getIdentifierText(assignment.rightId);
+	return getDisplayText(assignment.rightId);
 }
 
 // TODO: Maybe improve this to use something like
@@ -76,13 +82,13 @@ function getHoverContents(sf: SourceFile, n: SyntaxNode): HoverResult | undefine
 				case syntaxKind.NodeId: {
 					// See https://github.com/nikeee/dot-language-support/issues/83
 					const label = getAssignedLabel(n);
-					if (label) return { contents: `(node) ${getIdentifierText(n)}: ${label}` };
-					return { contents: `(node) ${getIdentifierText(n)}` };
+					if (label) return { contents: `(node) ${getDisplayText(n)}: ${label}` };
+					return { contents: `(node) ${getDisplayText(n)}` };
 				}
 				case syntaxKind.Assignment: {
 					const assignment = parent as Assignment;
-					const left = getIdentifierText(assignment.leftId);
-					const right = getIdentifierText(assignment.rightId);
+					const left = getDisplayText(assignment.leftId);
+					const right = getDisplayText(assignment.rightId);
 					const desc = attributeDescriptions[left.toLowerCase()];
 					const base = `(assignment) \`${left}\` = \`${right}\``;
 					return {
@@ -98,21 +104,21 @@ function getHoverContents(sf: SourceFile, n: SyntaxNode): HoverResult | undefine
 					const sgs = parent as SubGraphStatement;
 					const sg = sgs.subgraph;
 					return {
-						contents: sg.id ? `(sub graph) ${getIdentifierText(sg.id)}` : "(sub graph)",
+						contents: sg.id ? `(sub graph) ${getDisplayText(sg.id)}` : "(sub graph)",
 						range: { pos: sgs.pos, end: sgs.end },
 					};
 				}
 				case syntaxKind.SubGraph: {
 					const sg = parent as SubGraph;
 					return {
-						contents: sg.id ? `(sub graph) ${getIdentifierText(sg.id)}` : "(sub graph)",
+						contents: sg.id ? `(sub graph) ${getDisplayText(sg.id)}` : "(sub graph)",
 						range: { pos: sg.pos, end: sg.end },
 					};
 				}
 				case syntaxKind.IdEqualsIdStatement: {
 					const idEqId = parent as IdEqualsIdStatement;
-					const left = getIdentifierText(idEqId.leftId);
-					const right = getIdentifierText(idEqId.rightId);
+					const left = getDisplayText(idEqId.leftId);
+					const right = getDisplayText(idEqId.rightId);
 					const desc = attributeDescriptions[left.toLowerCase()];
 					const base = `(graph property) \`${left}\` = \`${right}\``;
 					return {
@@ -177,7 +183,7 @@ function getGraphHover(g: Graph): HoverResult {
 	const graphId = g.id;
 	const strict = g.strict ? "strict " : "";
 	const contents = graphId
-		? `(${strict}${direction} graph) ${getIdentifierText(graphId)}`
+		? `(${strict}${direction} graph) ${getDisplayText(graphId)}`
 		: `(${strict}${direction} graph)`;
 	return { contents, range: { pos: g.pos, end: g.end } };
 }
@@ -208,8 +214,8 @@ function getEdgeHover(n: EdgeRhs): HoverResult | undefined {
 
 function getEdgeSourceOrTargetText(n: EdgeSourceOrTarget): string {
 	return n.kind === syntaxKind.NodeId
-		? getIdentifierText(n.id)
+		? getDisplayText(n.id)
 		: n.id !== undefined
-			? `${getIdentifierText(n.id)}`
+			? `${getDisplayText(n.id)}`
 			: "sub graph";
 }

@@ -281,4 +281,12 @@ void describe("Hover Handling", () => {
 		expect(hoverContents(content, "a [")).toBe("(node) a: B");
 		expect(hoverContents(content, "b [")).toBe("(node) b: D");
 	});
+
+	void test("shows HTML identifiers including their brackets", () => {
+		const content = "graph <g> { <b> -- c; c [label=<x>] }";
+		expect(hoverContents(content, "<g>")).toBe("(undirected graph) <g>");
+		expect(hoverContents(content, "<b>")).toBe("(node) <b>");
+		expect(hoverContents(content, "--")).toBe("(edge) <b> -- c");
+		expect(hoverContents(content, "c [")).toBe("(node) c: <x>");
+	});
 });
