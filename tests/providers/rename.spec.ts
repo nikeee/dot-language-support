@@ -44,6 +44,18 @@ void describe("Rename", () => {
 		});
 	}
 
+	void test("renames quoted identifiers", () => {
+		expect(rename('graph { |"my node" -- b; "my node" }', "x")).toBe("graph { x -- b; x }");
+		expect(rename('graph { |"a" -- b; a }', "x y")).toBe('graph { "x y" -- b; "x y" }');
+		expect(rename('graph |"g" { a }', "x")).toBe("graph x { a }");
+		expect(rename('graph { |"a" + "b"; ab }', "x")).toBe("graph { x; x }");
+	});
+
+	void test("does not replace the rest of the document", () => {
+		expect(rename('graph { |"a -- b; c }', "x")).toBeUndefined();
+		expect(rename("graph { |<a -- b; c }", "x")).toBeUndefined();
+	});
+
 	void test("graph, nodes and ports are independent of each other", () => {
 		expect(rename("digraph |a { a -> b:a }", "x")).toBe("digraph x { a -> b:a }");
 		expect(rename("digraph a { |a -> b:a }", "x")).toBe("digraph a { x -> b:a }");

@@ -27,7 +27,7 @@ export function renameSymbol(
 	const parent = node.parent;
 	if (
 		isIdentifierNode(node) &&
-		isRenamableIdentifier(node) &&
+		!isUnterminated(sourceFile, node) &&
 		!!parent &&
 		isRenameableNode(parent)
 	) {
@@ -73,6 +73,14 @@ function isRenameableNode(node: SyntaxNode): boolean {
 	);
 }
 
-function isRenamableIdentifier(node: SyntaxNode): boolean {
-	return node.kind !== syntaxKind.QuotedTextIdentifier;
+/**
+ * Unterminated strings extend to the end of the document, so renaming them would replace everything
+ * that follows. In a complete document, the last token is always a closing brace.
+ */
+function isUnterminated(sourceFile: SourceFile, node: SyntaxNode): boolean {
+	return (
+		(node.kind === syntaxKind.QuotedTextIdentifier ||
+			node.kind === syntaxKind.HtmlIdentifier) &&
+		node.end === sourceFile.content.length
+	);
 }
