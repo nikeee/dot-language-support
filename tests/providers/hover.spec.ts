@@ -298,4 +298,9 @@ void describe("Hover Handling", () => {
 			"(graph property) `constructor` = `x`",
 		);
 	});
+
+	void test("shows the last label if it is assigned on both sides of an edge", () => {
+		const content = 'digraph { { a [label="A"] } -> { a [label="B"] } }';
+		expect(hoverContents(content, "a [")).toBe("(node) a: B");
+	});
 });

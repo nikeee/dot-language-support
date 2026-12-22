@@ -72,7 +72,12 @@ function getAssignedLabel(node: Identifier): string | undefined {
 	if (!label) return undefined;
 
 	// If there are multiple assignments, the last one wins
-	const assignment = (label.references?.at(-1) ?? label.firstMention).parent as Assignment;
+	// Mentions are not sorted, because the target of an edge is bound before its source
+	const lastMention = (label.references ?? []).reduce(
+		(last, curr) => (curr.pos > last.pos ? curr : last),
+		label.firstMention,
+	);
+	const assignment = lastMention.parent as Assignment;
 	return getDisplayText(assignment.rightId);
 }
 
